@@ -27,6 +27,7 @@ gradle.properties.local
 # Build output
 *.jar
 !src/**/*.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.zip
 
 # Create mod development
