@@ -45,15 +45,11 @@ done
 DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
 APP_HOME="$DIR"
 
-# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
-# Use array to avoid quoting issues
-DEFAULT_JVM_OPTS=("-Xmx64m" "-Xms64m")
-
 # Use the wrapper jar
 CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
 
 # Determine the main class
 MAIN_CLASS="org.gradle.wrapper.GradleWrapperMain"
 
-# Execute Gradle
-exec "$JAVACMD" "${DEFAULT_JVM_OPTS[@]}" $JAVA_OPTS $GRADLE_OPTS -classpath "$CLASSPATH" $MAIN_CLASS "$@"
+# Execute Gradle with JVM options
+exec "$JAVACMD" -Xmx64m -Xms64m $JAVA_OPTS $GRADLE_OPTS -classpath "$CLASSPATH" $MAIN_CLASS "$@"
