@@ -1,0 +1,33 @@
+# Gradle
+.gradle/
+build/
+out/
+*.iml
+*.ipr
+*.iws
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Minecraft runs
+run/
+logs/
+
+# Local config
+local.properties
+gradle.properties.local
+
+# Build output
+*.jar
+!src/**/*.jar
+*.zip
+
+# Create mod development
+src/main/resources/META-INF/accesstransformer.cfg.bak

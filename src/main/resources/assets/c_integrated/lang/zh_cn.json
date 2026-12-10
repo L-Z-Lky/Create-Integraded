@@ -1,0 +1,17 @@
+{
+  "item.c_integrated.propeller_blade": "螺旋桨叶片",
+  "item.c_integrated.propeller_blade.tooltip": "右键螺旋桨轴以安装",
+  "item.c_integrated.propeller_blade.tooltip2": "每个轴最多安装6个叶片",
+  "block.c_integrated.propeller_shaft": "螺旋桨轴",
+  "block.c_integrated.propeller_shaft.tooltip": "安装螺旋桨叶片以创建风扇",
+  "block.c_integrated.propeller_shaft.full": "螺旋桨轴已满！(最多6个叶片)",
+  "block.c_integrated.propeller_shaft.blade_installed": "已安装叶片 (%d/6)",
+  "block.c_integrated.propeller_shaft.blade_removed": "移除叶片 (剩余 %d/6)",
+  "block.c_integrated.propeller_shaft.mode_changed": "旋转模式: %s",
+  "block.c_integrated.propeller_shaft.mode.intake": "顺时针 = 吸气",
+  "block.c_integrated.propeller_shaft.mode.exhaust": "顺时针 = 排气",
+  "block.c_integrated.propeller_shaft.goggle.blades": "已安装叶片: %d",
+  "block.c_integrated.propeller_shaft.goggle.mode": "模式: %s",
+  "block.c_integrated.propeller_shaft.goggle.stress": "应力: %.1f SU",
+  "c_integrated.config.enableDebugLogging": "启用调试日志"
+}

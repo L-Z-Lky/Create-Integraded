@@ -1,0 +1,130 @@
+buildscript {
+    repositories {
+        // NeoForge 官方仓库 (仅 neoforge-gradle-plugin 需要)
+        maven { url 'https://maven.neoforged.net/releases' }
+        
+        // 国内镜像源
+        // Gradle Plugin Portal 镜像
+        maven { url 'https://mirrors.tencent.com/gradle-plugin/' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin/' }
+        
+        // Maven Central 镜像
+        maven { url 'https://mirrors.tencent.com/maven/' }
+        maven { url 'https://maven.aliyun.com/repository/central/' }
+        maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+        maven { url 'https://mirrors.ustc.edu.cn/maven/' }
+        
+        // NeoForge 插件镜像 (备选)
+        maven { url 'https://mirrors.tencent.com/nexus/repository/neoforged/' }
+    }
+    dependencies {
+        classpath 'net.neoforged.gradle:neoforge-gradle-plugin:21.1.0'
+    }
+}
+
+apply plugin: 'net.neoforged.gradle'
+
+minecraft {
+    mappingsChannel = 'official'
+    mappingsVersion = '1.21.1'
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.enabledGameTest', 'true'
+            property 'create.devEnv', 'true'
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.enabledGameTest', 'true'
+            property 'create.devEnv', 'true'
+        }
+        data {
+            workingDirectory project.file('run')
+            property 'create.devEnv', 'true'
+        }
+    }
+}
+
+repositories {
+    // ============ 仅国内镜像源（无官方源） ============
+    
+    // NeoForge 仓库镜像
+    maven { url 'https://mirrors.tencent.com/nexus/repository/neoforged/' }
+    maven { url 'https://maven.aliyun.com/repository/neoforged/' }
+    
+    // Maven Central 镜像
+    maven { url 'https://mirrors.tencent.com/maven/' }
+    maven { url 'https://maven.aliyun.com/repository/central/' }
+    maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
+    maven { url 'https://mirrors.ustc.edu.cn/maven/' }
+    
+    // Forge 仓库镜像
+    maven { url 'https://mirrors.tencent.com/nexus/repository/forge/' }
+    
+    // Create 官方仓库（无镜像，走 Central 传递依赖）
+    maven { url 'https://maven.createmod.net/releases' }
+    
+    // JitPack 镜像 (for Sable)
+    maven { url 'https://mirrors.tencent.com/jitpack/' }
+    maven { url 'https://jitpack.aliyun.com/' }
+}
+
+dependencies {
+    minecraft 'net.neoforged:neoforge:1.21.1-21.1.0'
+    
+    // Create (机械动力) - 核心依赖
+    implementation fg.deobf("com.simibubi.create:create:1.21.1-0.6.0") {
+        transitive = true
+    }
+    
+    // Create: Aeronautics (机械动力：航空学)
+    implementation fg.deobf("com.simibubi.create:create-aeronautics:1.21.1-0.6.0") {
+        transitive = true
+    }
+    
+    // Sable (染色/材质系统库)
+    implementation fg.deobf("com.github.fabricmc:Sable:1.21.1-1.0.0") {
+        transitive = true
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title"     : "Create:Integrated",
+            "Specification-Version"   : "1.0",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : project.version,
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+            "NeoForge-Version"        : "21.1.0",
+            "Minecraft-Version"       : "1.21.1"
+        ])
+    }
+}
+
+tasks.named('jar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('runClient') {
+    doFirst { systemProperty 'create.devEnv', 'true' }
+}
+
+tasks.named('runServer') {
+    doFirst { systemProperty 'create.devEnv', 'true' }
+}
+
+tasks.named('runData') {
+    doFirst { systemProperty 'create.devEnv', 'true' }
+}

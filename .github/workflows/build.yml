@@ -1,0 +1,92 @@
+name: Build & Generate Wrapper + Cache
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build on Ubuntu (Microsoft JDK 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup JDK 21 (Microsoft Build of OpenJDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Generate Gradle Wrapper (downloads neoforge-gradle-plugin from official source)
+        run: ./gradlew wrapper --gradle-version 8.5 --no-daemon
+
+      - name: Build project (compileJava, processResources, jar)
+        run: ./gradlew build --no-daemon --stacktrace
+
+      - name: Upload wrapper & build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-wrapper-and-build
+          path: |
+            gradle/wrapper/gradle-wrapper.jar
+            gradle/wrapper/gradle-wrapper.properties
+            build/libs/*.jar
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload Gradle cache (for local offline builds)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-cache
+          path: |
+            ~/.gradle/caches/modules-2/files-2.1/
+            ~/.gradle/caches/modules-2/metadata-2.16/
+            ~/.gradle/caches/jars-9/
+            ~/.gradle/caches/build-cache-*/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit updated wrapper back to repo
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          git diff --staged --quiet || git commit -m "chore: update gradle wrapper [skip ci]"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test-windows:
+    name: Test on Windows (Microsoft JDK 21)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21 (Microsoft Build of OpenJDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'microsoft'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Build on Windows
+        run: ./gradlew.bat build --no-daemon --stacktrace

@@ -1,0 +1,17 @@
+{
+  "item.c_integrated.propeller_blade": "Propeller Blade",
+  "item.c_integrated.propeller_blade.tooltip": "Right-click Propeller Shaft to install",
+  "item.c_integrated.propeller_blade.tooltip2": "Max 6 blades per shaft",
+  "block.c_integrated.propeller_shaft": "Propeller Shaft",
+  "block.c_integrated.propeller_shaft.tooltip": "Install propeller blades to create a fan",
+  "block.c_integrated.propeller_shaft.full": "Propeller Shaft is full! (max 6 blades)",
+  "block.c_integrated.propeller_shaft.blade_installed": "Installed blade (%d/6)",
+  "block.c_integrated.propeller_shaft.blade_removed": "Removed blade (%d/6 remaining)",
+  "block.c_integrated.propeller_shaft.mode_changed": "Rotation mode: %s",
+  "block.c_integrated.propeller_shaft.mode.intake": "Clockwise = Intake",
+  "block.c_integrated.propeller_shaft.mode.exhaust": "Clockwise = Exhaust",
+  "block.c_integrated.propeller_shaft.goggle.blades": "Installed Blades: %d",
+  "block.c_integrated.propeller_shaft.goggle.mode": "Mode: %s",
+  "block.c_integrated.propeller_shaft.goggle.stress": "Stress: %.1f SU",
+  "c_integrated.config.enableDebugLogging": "Enable Debug Logging"
+}

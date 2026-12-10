@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,blades=0,clockwise_intake=true": { "model": "c_integrated:block/propeller_shaft" },
+    "facing=east,blades=0,clockwise_intake=true": { "model": "c_integrated:block/propeller_shaft", "y": 90 },
+    "facing=south,blades=0,clockwise_intake=true": { "model": "c_integrated:block/propeller_shaft", "y": 180 },
+    "facing=west,blades=0,clockwise_intake=true": { "model": "c_integrated:block/propeller_shaft", "y": 270 },
+    "facing=north,blades=0,clockwise_intake=false": { "model": "c_integrated:block/propeller_shaft" },
+    "facing=east,blades=0,clockwise_intake=false": { "model": "c_integrated:block/propeller_shaft", "y": 90 },
+    "facing=south,blades=0,clockwise_intake=false": { "model": "c_integrated:block/propeller_shaft", "y": 180 },
+    "facing=west,blades=0,clockwise_intake=false": { "model": "c_integrated:block/propeller_shaft", "y": 270 }
+  }
+}
