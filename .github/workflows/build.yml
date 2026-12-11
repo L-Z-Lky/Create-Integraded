@@ -38,22 +38,40 @@ jobs:
           PLUGIN_VERSION="21.1.0"
           PLUGIN_GROUP="net.neoforged.gradle"
           PLUGIN_ARTIFACT="neoforge-gradle-plugin"
-          REPO_URL="https://maven.neoforged.net/releases"
           
           # Create local Maven repo directory
           LOCAL_REPO="${HOME}/.m2/repository"
           PLUGIN_DIR="${LOCAL_REPO}/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
           mkdir -p "${PLUGIN_DIR}"
           
-          # Download POM and JAR from official NeoForge repository
-          echo "Downloading NeoForge Gradle Plugin ${PLUGIN_VERSION}..."
-          curl -L -f --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 120 \
-            "${REPO_URL}/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom" \
-            -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom"
+          # Try multiple possible URLs for the plugin
+          URLS=(
+            "https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin-21.1.0"
+            "https://maven.neoforged.net/releases/net/neoforged/gradle/gradle-plugin/21.1.0/gradle-plugin"
+            "https://plugins.gradle.org/m2/net/neoforged/gradle/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin"
+            "https://maven.neoforged.net/releases/net/neoforged/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin"
+          )
           
-          curl -L -f --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 120 \
-            "${REPO_URL}/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar" \
-            -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar"
+          SUCCESS=false
+          for BASE_URL in "${URLS[@]}"; do
+            echo "Trying: ${BASE_URL}.pom"
+            if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
+              "${BASE_URL}.pom" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom"; then
+              echo "Downloading JAR from ${BASE_URL}.jar"
+              if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 30 --max-time 120 \
+                "${BASE_URL}.jar" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar"; then
+                echo "Successfully downloaded from ${BASE_URL}"
+                SUCCESS=true
+                break
+              fi
+            fi
+            echo "Failed, trying next URL..."
+          done
+          
+          if [ "$SUCCESS" = false ]; then
+            echo "ERROR: Could not download NeoForge Gradle Plugin from any source"
+            exit 1
+          fi
           
           echo "NeoForge Gradle Plugin installed to local Maven repository"
 
