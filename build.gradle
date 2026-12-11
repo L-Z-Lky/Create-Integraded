@@ -18,7 +18,7 @@ buildscript {
         maven { url 'https://mirrors.tencent.com/nexus/repository/neoforged/' }
     }
     dependencies {
-        classpath 'net.neoforged.gradle:neoforge-gradle-plugin:7.0.0-beta.1'
+        classpath 'net.neoforged.gradle:neoforge-gradle-plugin:7.0.0'
     }
 }
 
