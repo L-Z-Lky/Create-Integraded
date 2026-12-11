@@ -32,27 +32,6 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: List available NeoForge Gradle Plugin versions
-        run: |
-          echo "=== Available NeoForge Gradle Plugin versions ==="
-          
-          # Check official NeoForge repository
-          echo ""
-          echo "--- From maven.neoforged.net/releases ---"
-          curl -sL "https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/" 2>/dev/null | \
-            grep -oP '>[0-9]+\.[0-9]+\.[0-9]+[^<]*(?:-beta\.[0-9]+)?' | \
-            sort -Vr | uniq || echo "No versions found or unable to access"
-          
-          # List all available versions with full path
-          echo ""
-          echo "--- Full listing from maven.neoforged.net ---"
-          curl -sL "https://maven.neoforged.net/releases/net/neoforged/gradle/" 2>/dev/null | \
-            grep -oP 'href="[^\"]*"' | \
-            grep -i neoforge | head -20 || echo "Unable to list parent directory"
-          
-          echo ""
-          echo "=== End of version listing ==="
-
       - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
           echo "=== Generating Gradle Wrapper ==="
