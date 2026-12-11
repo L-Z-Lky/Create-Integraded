@@ -35,41 +35,50 @@ jobs:
       - name: Download and install NeoForge Gradle Plugin locally
         run: |
           set -euo pipefail
-          PLUGIN_VERSION="21.1.0"
+          
+          # Try multiple possible versions for NeoForge Gradle Plugin
+          # For MC 1.21.1, NeoForge is 21.1.x, but plugin might have different versioning
+          PLUGIN_VERSIONS=("21.1.0" "21.1.1" "7.0.0" "7.0.1" "7.1.0" "2.0.0" "2.0.1" "2.1.0")
           PLUGIN_GROUP="net.neoforged.gradle"
           PLUGIN_ARTIFACT="neoforge-gradle-plugin"
           
           # Create local Maven repo directory
           LOCAL_REPO="${HOME}/.m2/repository"
-          PLUGIN_DIR="${LOCAL_REPO}/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
-          mkdir -p "${PLUGIN_DIR}"
-          
-          # Try multiple possible URLs for the plugin
-          URLS=(
-            "https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin-21.1.0"
-            "https://maven.neoforged.net/releases/net/neoforged/gradle/gradle-plugin/21.1.0/gradle-plugin"
-            "https://plugins.gradle.org/m2/net/neoforged/gradle/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin"
-            "https://maven.neoforged.net/releases/net/neoforged/neoforge-gradle-plugin/21.1.0/neoforge-gradle-plugin"
-          )
           
           SUCCESS=false
-          for BASE_URL in "${URLS[@]}"; do
-            echo "Trying: ${BASE_URL}.pom"
-            if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
-              "${BASE_URL}.pom" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom"; then
-              echo "Downloading JAR from ${BASE_URL}.jar"
-              if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 30 --max-time 120 \
-                "${BASE_URL}.jar" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar"; then
-                echo "Successfully downloaded from ${BASE_URL}"
-                SUCCESS=true
-                break
+          for PLUGIN_VERSION in "${PLUGIN_VERSIONS[@]}"; do
+            echo "=== Trying NeoForge Gradle Plugin version: ${PLUGIN_VERSION} ==="
+            PLUGIN_DIR="${HOME}/.m2/repository/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
+            mkdir -p "${PLUGIN_DIR}"
+            
+            # Try multiple possible URLs for the plugin
+            URLS=(
+              "https://maven.neoforged.net/releases/net/neoforged/gradle/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
+              "https://maven.neoforged.net/releases/net/neoforged/gradle/gradle-plugin/${PLUGIN_VERSION}/gradle-plugin"
+              "https://plugins.gradle.org/m2/net/neoforged/gradle/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
+              "https://maven.neoforged.net/releases/net/neoforged/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
+              "https://maven.neoforged.net/releases/net/neoforged/neoforge/${PLUGIN_VERSION}/neoforge"
+            )
+            
+            for BASE_URL in "${URLS[@]}"; do
+              echo "Trying: ${BASE_URL}.pom"
+              if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
+                "${BASE_URL}.pom" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom" 2>/dev/null; then
+                echo "Downloading JAR from ${BASE_URL}.jar"
+                if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 30 --max-time 120 \
+                  "${BASE_URL}.jar" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar" 2>/dev/null; then
+                  echo "Successfully downloaded from ${BASE_URL}"
+                  SUCCESS=true
+                  break 2
+                fi
               fi
-            fi
-            echo "Failed, trying next URL..."
+              echo "Failed, trying next URL..."
+            done
+            echo "Version ${PLUGIN_VERSION} not found, trying next..."
           done
           
           if [ "$SUCCESS" = false ]; then
-            echo "ERROR: Could not download NeoForge Gradle Plugin from any source"
+            echo "ERROR: Could not download NeoForge Gradle Plugin from any source/version"
             exit 1
           fi
           
