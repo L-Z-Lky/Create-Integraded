@@ -32,84 +32,15 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Download NeoForge Gradle Plugin from Maven
+      - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
-          set -euo pipefail
+          echo "=== Generating Gradle Wrapper ==="
+          ./gradlew wrapper --gradle-version 8.5 --no-daemon
           
-          echo "=== Downloading NeoForge Gradle Plugin ==="
-          
-          # Create local Maven repo directory
-          LOCAL_REPO="${HOME}/.m2/repository"
-          
-          # NeoForge 1.21.1 uses gradle-plugin version 7.0.0-beta.1 or later
-          # Try multiple versions
-          PLUGIN_VERSION="7.0.0"
-          
-          # First try: Official NeoForge maven
-          echo "Attempting download from maven.neoforged.net/releases..."
-          
-          # The correct path structure for NeoForge Gradle Plugin
-          PLUGIN_DIR="${HOME}/.m2/repository/net/neoforged/gradle/neoforge-gradle-plugin/${PLUGIN_VERSION}"
-          mkdir -p "${PLUGIN_DIR}"
-          
-          # Try to download using Maven URL pattern
-          POM_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/${PLUGIN_VERSION}/neoforge-gradle-plugin-${PLUGIN_VERSION}.pom"
-          JAR_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/${PLUGIN_VERSION}/neoforge-gradle-plugin-${PLUGIN_VERSION}.jar"
-          
-          echo "Checking POM: ${POM_URL}"
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "${POM_URL}")
-          echo "HTTP Code: ${HTTP_CODE}"
-          
-          if [ "$HTTP_CODE" = "200" ]; then
-            echo "Downloading POM..."
-            curl -L --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 120 \
-              "${POM_URL}" \
-              -o "${PLUGIN_DIR}/neoforge-gradle-plugin-${PLUGIN_VERSION}.pom"
-            
-            echo "Downloading JAR..."
-            curl -L --retry 3 --retry-delay 5 --connect-timeout 60 --max-time 180 \
-              "${JAR_URL}" \
-              -o "${PLUGIN_DIR}/neoforge-gradle-plugin-${PLUGIN_VERSION}.jar"
-            
-            echo "SUCCESS: Plugin downloaded to ${PLUGIN_DIR}"
-          else
-            echo "Official repo failed, trying Gradle Plugin Portal..."
-            
-            # Try Gradle Plugin Portal with different Maven coordinates
-            DOWNLOAD_URL="https://plugins.gradle.org/m2/net/neoforged/gradle/neoforge-gradle-plugin/${PLUGIN_VERSION}/neoforge-gradle-plugin-${PLUGIN_VERSION}.pom"
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "${DOWNLOAD_URL}")
-            
-            if [ "$HTTP_CODE" = "200" ]; then
-              echo "Downloading from Gradle Plugin Portal..."
-              curl -L --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 120 \
-                "${DOWNLOAD_URL}" \
-                -o "${PLUGIN_DIR}/neoforge-gradle-plugin-${PLUGIN_VERSION}.pom"
-              
-              POM_URL="${DOWNLOAD_URL/.pom/.jar}"
-              curl -L --retry 3 --retry-delay 5 --connect-timeout 60 --max-time 180 \
-                "${POM_URL}" \
-                -o "${PLUGIN_DIR}/neoforge-gradle-plugin-${PLUGIN_VERSION}.jar"
-              
-              echo "SUCCESS: Plugin downloaded from Gradle Plugin Portal"
-            else
-              echo "Gradle Plugin Portal also failed, checking what's available..."
-              
-              # List available versions
-              echo "Listing available versions..."
-              curl -s "https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/" | grep -oP '>[0-9]+\.[0-9]+\.[0-9]+<' || true
-              
-              echo "ERROR: Could not download NeoForge Gradle Plugin"
-              exit 1
-            fi
-          fi
-          
-          ls -la "${PLUGIN_DIR}"
-
-      - name: Generate Gradle Wrapper (uses local NeoForge plugin)
-        run: ./gradlew wrapper --gradle-version 8.5 --no-daemon
-
       - name: Build project (compileJava, processResources, jar)
-        run: ./gradlew build --no-daemon --stacktrace
+        run: |
+          echo "=== Running full build ==="
+          ./gradlew build --no-daemon --stacktrace
 
       - name: Upload wrapper & build artifacts
         uses: actions/upload-artifact@v4
