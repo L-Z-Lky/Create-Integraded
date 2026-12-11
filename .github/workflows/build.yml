@@ -36,9 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           
-          # Try multiple possible versions for NeoForge Gradle Plugin
-          # For MC 1.21.1, NeoForge is 21.1.x, but plugin might have different versioning
-          PLUGIN_VERSIONS=("21.1.0" "21.1.1" "7.0.0" "7.0.1" "7.1.0" "2.0.0" "2.0.1" "2.1.0")
+          # NeoForge 1.21.1 (21.1.0) uses NeoGradle 7.x plugin version
+          # NOT 21.1.0 - that's the NeoForge version, not the Gradle plugin version
+          PLUGIN_VERSIONS=("7.0.0" "7.0.1" "7.1.0" "7.2.0" "7.2.1" "7.3.0")
           PLUGIN_GROUP="net.neoforged.gradle"
           PLUGIN_ARTIFACT="neoforge-gradle-plugin"
           
@@ -47,7 +47,7 @@ jobs:
           
           SUCCESS=false
           for PLUGIN_VERSION in "${PLUGIN_VERSIONS[@]}"; do
-            echo "=== Trying NeoForge Gradle Plugin version: ${PLUGIN_VERSION} ==="
+            echo "=== Trying NeoGradle version: ${PLUGIN_VERSION} ==="
             PLUGIN_DIR="${HOME}/.m2/repository/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
             mkdir -p "${PLUGIN_DIR}"
             
@@ -57,7 +57,6 @@ jobs:
               "https://maven.neoforged.net/releases/net/neoforged/gradle/gradle-plugin/${PLUGIN_VERSION}/gradle-plugin"
               "https://plugins.gradle.org/m2/net/neoforged/gradle/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
               "https://maven.neoforged.net/releases/net/neoforged/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
-              "https://maven.neoforged.net/releases/net/neoforged/neoforge/${PLUGIN_VERSION}/neoforge"
             )
             
             for BASE_URL in "${URLS[@]}"; do
@@ -82,7 +81,7 @@ jobs:
             exit 1
           fi
           
-          echo "NeoForge Gradle Plugin installed to local Maven repository"
+          echo "NeoForge Gradle Plugin (NeoGradle) installed to local Maven repository"
 
       - name: Generate Gradle Wrapper (uses local NeoForge plugin)
         run: ./gradlew wrapper --gradle-version 8.5 --no-daemon
