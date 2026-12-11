@@ -32,77 +32,36 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Download and install NeoForge Gradle Plugin locally
+      - name: Download NeoForge Gradle Plugin from official repo
         run: |
           set -euo pipefail
           
-          # NeoGradle (NeoForge Gradle Plugin) coordinates for NeoForge 1.21.1 (21.1.0)
-          # Try multiple possible group/artifact combinations
-          PLUGIN_ATTEMPTS=(
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.0.0"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.1.0"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.2.0"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.3.0"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.0.0-beta.1"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.0.0-rc.1"
-            "net.neoforged.gradle:neoforge-gradle-plugin:7.0.0-rc.2"
-            "net.neoforged:neoforge-gradle-plugin:7.0.0"
-            "net.neoforged:neoforge-gradle-plugin:7.1.0"
-            "net.neoforged:neoforge-gradle-plugin:7.2.0"
-            "net.neoforged:neoforge-gradle-plugin:7.3.0"
-            "com.neoforged:neoforge-gradle-plugin:7.0.0"
-            "com.neoforged:neoforge-gradle-plugin:7.1.0"
-            "org.neoforged:neoforge-gradle-plugin:7.0.0"
-            "org.neoforged:neoforge-gradle-plugin:7.1.0"
-            "neoforge-gradle-plugin:neoforge-gradle-plugin:7.0.0"
-            "neoforge-gradle-plugin:neoforge-gradle-plugin:7.1.0"
-          )
+          echo "=== Downloading NeoForge Gradle Plugin 7.0.0 ==="
           
           # Create local Maven repo directory
           LOCAL_REPO="${HOME}/.m2/repository"
+          PLUGIN_GROUP="net/neoforged/gradle"
+          PLUGIN_ARTIFACT="neoforge-gradle-plugin"
+          PLUGIN_VERSION="7.0.0"
           
-          SUCCESS=false
-          for ATTEMPT in "${PLUGIN_ATTEMPTS[@]}"; do
-            IFS=':' read -r PLUGIN_GROUP PLUGIN_ARTIFACT PLUGIN_VERSION <<< "${ATTEMPT}"
-            echo "=== Trying ${PLUGIN_GROUP}:${PLUGIN_ARTIFACT}:${PLUGIN_VERSION} ==="
-            PLUGIN_DIR="${HOME}/.m2/repository/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
-            mkdir -p "${PLUGIN_DIR}"
-            
-            # Try multiple repository URLs
-            REPO_URLS=(
-              "https://maven.neoforged.net/releases"
-              "https://plugins.gradle.org/m2"
-              "https://repo1.maven.org/maven2"
-              "https://maven.aliyun.com/repository/central"
-              "https://mirrors.tencent.com/maven"
-              "https://mirrors.huaweicloud.com/repository/maven"
-              "https://mirrors.ustc.edu.cn/maven"
-            )
-            
-            for REPO_URL in "${REPO_URLS[@]}"; do
-              BASE_URL="${REPO_URL}/${PLUGIN_GROUP//./}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}"
-              echo "Trying: ${BASE_URL}.pom"
-              if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 20 --max-time 60 \
-                "${BASE_URL}.pom" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom" 2>/dev/null; then
-                echo "Downloading JAR from ${BASE_URL}.jar"
-                if curl -L -f --retry 2 --retry-delay 3 --connect-timeout 30 --max-time 120 \
-                  "${BASE_URL}.jar" -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar" 2>/dev/null; then
-                  echo "Successfully downloaded from ${BASE_URL}"
-                  SUCCESS=true
-                  break 2
-                fi
-              fi
-              echo "Failed, trying next repo..."
-            done
-            echo "Group/artifact ${PLUGIN_GROUP}:${PLUGIN_ARTIFACT}:${PLUGIN_VERSION} not found, trying next..."
-          done
+          PLUGIN_DIR="${LOCAL_REPO}/${PLUGIN_GROUP}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
+          mkdir -p "${PLUGIN_DIR}"
           
-          if [ "$SUCCESS" = false ]; then
-            echo "ERROR: Could not download NeoForge Gradle Plugin from any source/group/version"
-            exit 1
-          fi
+          # Download from official NeoForge repository
+          BASE_URL="https://maven.neoforged.net/releases/${PLUGIN_GROUP}/${PLUGIN_ARTIFACT}/${PLUGIN_VERSION}"
           
-          echo "NeoForge Gradle Plugin installed to local Maven repository"
+          echo "Downloading POM..."
+          curl -L --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 120 \
+            "${BASE_URL}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom" \
+            -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.pom"
+          
+          echo "Downloading JAR..."
+          curl -L --retry 3 --retry-delay 5 --connect-timeout 60 --max-time 180 \
+            "${BASE_URL}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar" \
+            -o "${PLUGIN_DIR}/${PLUGIN_ARTIFACT}-${PLUGIN_VERSION}.jar"
+          
+          echo "NeoForge Gradle Plugin 7.0.0 installed to local Maven repository"
+          ls -la "${PLUGIN_DIR}"
 
       - name: Generate Gradle Wrapper (uses local NeoForge plugin)
         run: ./gradlew wrapper --gradle-version 8.5 --no-daemon
