@@ -32,6 +32,24 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Diagnose NeoForge Plugin availability
+        run: |
+          echo "=== Checking NeoForge Gradle Plugin availability ==="
+          
+          echo "--- Testing official NeoForge repository ---"
+          echo "Checking: https://maven.neoforged.net/releases"
+          curl -v --connect-timeout 30 "https://maven.neoforged.net/releases/" 2>&1 | head -20
+          
+          echo ""
+          echo "--- Checking specific plugin directory ---"
+          echo "Checking: https://maven.neoforged.net/releases/net/neoforged/gradle/"
+          curl -sL --connect-timeout 30 "https://maven.neoforged.net/releases/net/neoforged/gradle/" 2>&1 | head -50 || echo "Failed to access"
+          
+          echo ""
+          echo "--- Available plugin versions ---"
+          curl -sL --connect-timeout 30 "https://maven.neoforged.net/releases/net/neoforged/gradle/neoforge-gradle-plugin/" 2>&1 | \
+            grep -oP '>[0-9]+\.[0-9]+\.[0-9]+[^<]*(?:-beta\.[0-9]+)?' | sort -Vr | uniq || echo "No versions listed"
+
       - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
           echo "=== Generating Gradle Wrapper ==="
