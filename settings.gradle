@@ -1,8 +1,8 @@
 pluginManagement {
-    // NeoForge 官方仓库 (仅插件解析需要)
-    maven { url 'https://maven.neoforged.net/releases' }
-    
     repositories {
+        // NeoForge Userdev 插件仓库 (必须在最前面)
+        maven { url 'https://maven.neoforged.net/releases' }
+        
         // Gradle Plugin Portal (备选)
         gradlePluginPortal()
         
