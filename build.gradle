@@ -1,21 +1,13 @@
 buildscript {
     repositories {
-        // NeoForge 官方仓库 (仅 neoforge-gradle-plugin 需要)
+        // NeoForge Userdev 插件仓库
         maven { url 'https://maven.neoforged.net/releases' }
         
-        // 国内镜像源
-        // Gradle Plugin Portal 镜像
-        maven { url 'https://mirrors.tencent.com/gradle-plugin/' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin/' }
-        
-        // Maven Central 镜像
+        // 国内镜像源 (备选)
         maven { url 'https://mirrors.tencent.com/maven/' }
         maven { url 'https://maven.aliyun.com/repository/central/' }
         maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
         maven { url 'https://mirrors.ustc.edu.cn/maven/' }
-        
-        // NeoForge 插件镜像 (备选)
-        maven { url 'https://mirrors.tencent.com/nexus/repository/neoforged/' }
     }
     dependencies {
         classpath 'net.neoforged.gradle:userdev:7.1.38'
@@ -24,10 +16,16 @@ buildscript {
 
 apply plugin: 'net.neoforged.gradle.userdev'
 
+// NeoGradle 7.1.38 新配置方式
 minecraft {
-    mappingsChannel = 'official'
-    mappingsVersion = '1.21.1'
+    // 移除旧的 mappingsChannel 属性，使用新的配置方式
+    mappings {
+        channel = 'official'
+        version = '1.21.1'
+    }
+    
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+    
     runs {
         client {
             workingDirectory project.file('run')
@@ -47,11 +45,8 @@ minecraft {
 }
 
 repositories {
-    // ============ 仅国内镜像源（无官方源） ============
-    
-    // NeoForge 仓库镜像
-    maven { url 'https://mirrors.tencent.com/nexus/repository/neoforged/' }
-    maven { url 'https://maven.aliyun.com/repository/neoforged/' }
+    // NeoForge 仓库
+    maven { url 'https://maven.neoforged.net/releases' }
     
     // Maven Central 镜像
     maven { url 'https://mirrors.tencent.com/maven/' }
@@ -59,14 +54,10 @@ repositories {
     maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
     maven { url 'https://mirrors.ustc.edu.cn/maven/' }
     
-    // Forge 仓库镜像
-    maven { url 'https://mirrors.tencent.com/nexus/repository/forge/' }
-    
-    // Create 官方仓库（无镜像，走 Central 传递依赖）
+    // Create 官方仓库
     maven { url 'https://maven.createmod.net/releases' }
     
     // JitPack 镜像 (for Sable)
-    maven { url 'https://mirrors.tencent.com/jitpack/' }
     maven { url 'https://jitpack.aliyun.com/' }
 }
 
