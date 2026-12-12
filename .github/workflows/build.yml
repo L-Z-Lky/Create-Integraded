@@ -53,7 +53,7 @@ jobs:
       - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
           echo "=== Generating Gradle Wrapper ==="
-          ./gradlew wrapper --gradle-version 8.5 --no-daemon
+          ./gradlew wrapper --gradle-version 8.14 --no-daemon
           
       - name: Build project (compileJava, processResources, jar)
         run: |
