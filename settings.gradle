@@ -1,9 +1,9 @@
 pluginManagement {
+    // NeoForge 官方仓库 (仅插件解析需要)
+    maven { url 'https://maven.neoforged.net/releases' }
+    
     repositories {
-        // NeoForge 官方仓库 (仅插件解析需要，neoforge-gradle-plugin 只发布这里)
-        maven { url 'https://maven.neoforged.net/releases' }
-        
-        // Gradle Plugin Portal (官方插件仓库)
+        // Gradle Plugin Portal (备选)
         gradlePluginPortal()
         
         // 国内镜像源 (备选)
@@ -14,8 +14,8 @@ pluginManagement {
     }
     resolutionStrategy {
         eachPlugin {
-            if (requested.id.id == 'net.neoforged.gradle') {
-                // NeoForge Gradle Plugin 7.0.0 for NeoForge 1.21.1
+            if (requested.id.id == 'net.neoforged.gradle.userdev') {
+                // NeoGradle Userdev Plugin 7.1.38 for NeoForge 1.21.1
                 useModule("net.neoforged.gradle:userdev:7.1.38")
             }
         }
@@ -23,3 +23,6 @@ pluginManagement {
 }
 
 rootProject.name = 'Create-Integrated'
+
+// 启用创建mod的构建功能
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

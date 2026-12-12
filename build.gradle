@@ -22,7 +22,7 @@ buildscript {
     }
 }
 
-apply plugin: 'net.neoforged.gradle'
+apply plugin: 'net.neoforged.gradle.userdev'
 
 minecraft {
     mappingsChannel = 'official'
