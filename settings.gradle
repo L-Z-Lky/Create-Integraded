@@ -16,7 +16,7 @@ pluginManagement {
         eachPlugin {
             if (requested.id.id == 'net.neoforged.gradle') {
                 // NeoForge Gradle Plugin 7.0.0 for NeoForge 1.21.1
-                useModule("net.neoforged.gradle:neoforge-gradle-plugin:7.1.38")
+                useModule("net.neoforged.gradle.gradle.plugin:net.neoforged.gradle:7.1.38")
             }
         }
     }
