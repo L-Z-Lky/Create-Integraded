@@ -1,8 +1,10 @@
 plugins {
+    id 'java-library'
+    id 'maven-publish'
     id 'net.neoforged.gradle.userdev' version '7.1.38'
 }
 
-// 这行必须紧跟在 plugins 块之后
+// 1.21.1 对应 Java 21
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 minecraft {
@@ -10,51 +12,51 @@ minecraft {
         channel = official()
         version.put "minecraft", "1.21.1"
     }
-    
     accessTransformers {
         file 'src/main/resources/META-INF/accesstransformer.cfg'
     }
 }
 
+// 注意：这里不需要写 client true / server true
+// 名字就是类型，NeoGradle 会自动生成 runClient / runServer
 runs {
-    client {
-        workingDirectory file('run')
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        workingDirectory project.layout.projectDirectory.dir('run').dir(name)
+        modSource project.sourceSets.main
     }
-
+    client {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+    }
     server {
-        workingDirectory file('run')
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         argument '--nogui'
+    }
+    gameTestServer {
+        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
     }
 }
 
 repositories {
-    // NeoForge 仓库
     maven { url 'https://maven.neoforged.net/releases' }
-    
-    // Maven Central 镜像
-    maven { url 'https://mirrors.tencent.com/maven/' }
-    maven { url 'https://maven.aliyun.com/repository/central/' }
-    maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
-    maven { url 'https://mirrors.ustc.edu.cn/maven/' }
-    
-    // Create 官方仓库
-    maven { url 'https://maven.createmod.net/releases' }
-    
-    
+    maven { url 'https://maven.createmod.net' }
+    maven { url 'https://maven.ithundxr.dev/snapshots' } // Registrate
+    mavenCentral()
 }
 
 dependencies {
-    // NeoForge 依赖
-    implementation "net.neoforged:neoforge:${neoforge_version}"
-    
-    // Create (机械动力) - 核心依赖
-    implementation "com.simibubi.create:create:1.21.1-0.6.0"
-    
-    // Create: Aeronautics (机械动力：航空学)
-    implementation "com.simibubi.create:create-aeronautics:1.21.1-0.6.0"
-    
-    // Sable (染色/材质系统库)
-    implementation "com.github.fabricmc:Sable:1.21.1-1.0.0"
+    // NeoForge
+    implementation "net.neoforged:neoforge:${neo_version}"
+
+    // Create 本体（官方推荐写法，slim + transitive = false）
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+
+    // Create 的配套库
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 }
 
 jar {
@@ -65,8 +67,8 @@ jar {
             "Implementation-Title"    : project.name,
             "Implementation-Version"  : project.version,
             "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            "NeoForge-Version"        : "${neoforge_version}",
-            "Minecraft-Version"       : "1.21.1"
+            "NeoForge-Version"        : "${neo_version}",
+            "Minecraft-Version"       : "${minecraft_version}"
         ])
     }
 }
