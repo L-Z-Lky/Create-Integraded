@@ -19,10 +19,11 @@ buildscript {
 
 apply plugin: 'net.neoforged.gradle.userdev'
 
-// NeoGradle 7.1.38 新配置方式
+// NeoGradle 7.1.38 配置方式
 minecraft {
     mappings {
-        channel = 'official'
+        // 使用枚举值
+        channel = net.neoforged.gradle.dsl.common.runtime.naming.NamingChannel.OFFICIAL
         version = '1.21.1'
     }
     
@@ -43,6 +44,13 @@ minecraft {
             workingDirectory project.file('run')
             property 'create.devEnv', 'true'
         }
+    }
+}
+
+// 配置 Java 工具链 (NeoGradle 必需)
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -98,12 +106,6 @@ jar {
 
 tasks.named('jar') {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
 }
 
 tasks.withType(JavaCompile) {
