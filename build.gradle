@@ -17,16 +17,16 @@ minecraft {
     
     runs {
         client {
-            workingDirectory project.file('run')
+            workingDirectory file('run')
             systemProperty 'create.devEnv', 'true'
         }
         server {
-            workingDirectory project.file('run')
+            workingDirectory file('run')
             systemProperty 'create.devEnv', 'true'
             argument '--nogui'
         }
         data {
-            workingDirectory project.file('run')
+            workingDirectory file('run')
             systemProperty 'create.devEnv', 'true'
         }
     }
@@ -51,22 +51,16 @@ repositories {
 
 dependencies {
     // NeoForge 依赖
-    implementation fg.deobf("net.neoforged:neoforge:1.21.1-21.1.0")
+    implementation "net.neoforged:neoforge:1.21.1-21.1.0"
     
     // Create (机械动力) - 核心依赖
-    implementation fg.deobf("com.simibubi.create:create:1.21.1-0.6.0") {
-        transitive = true
-    }
+    implementation "com.simibubi.create:create:1.21.1-0.6.0"
     
     // Create: Aeronautics (机械动力：航空学)
-    implementation fg.deobf("com.simibubi.create:create-aeronautics:1.21.1-0.6.0") {
-        transitive = true
-    }
+    implementation "com.simibubi.create:create-aeronautics:1.21.1-0.6.0"
     
     // Sable (染色/材质系统库)
-    implementation fg.deobf("com.github.fabricmc:Sable:1.21.1-1.0.0") {
-        transitive = true
-    }
+    implementation "com.github.fabricmc:Sable:1.21.1-1.0.0"
 }
 
 jar {
