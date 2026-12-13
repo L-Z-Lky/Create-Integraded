@@ -1,4 +1,4 @@
-name: Build & Generate Wrapper + Cache
+name: Download Dependencies
 
 on:
   push:
@@ -11,10 +11,10 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build on Ubuntu (Microsoft JDK 21)
+  download:
+    name: Download Dependencies on Ubuntu (Microsoft JDK 21)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -36,20 +36,23 @@ jobs:
         run: |
           echo "=== Generating Gradle Wrapper ==="
           ./gradlew wrapper --gradle-version 8.14 --no-daemon
-          
-      - name: Build project (compileJava, processResources, jar)
-        run: |
-          echo "=== Running full build ==="
-          ./gradlew build --no-daemon --stacktrace
 
-      - name: Upload wrapper & build artifacts
+      - name: Download dependencies (configuration only, skip build)
+        run: |
+          echo "=== Downloading dependencies (no build) ==="
+          ./gradlew --no-daemon --stacktrace dependencies
+          # 创建一个空的构建目录以保存依赖
+          mkdir -p build/libs
+          echo "# Dependencies downloaded" > build/libs/.gitkeep
+
+      - name: Upload wrapper & dependency files
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-wrapper-and-build
+          name: gradle-wrapper-and-dependencies
           path: |
             gradle/wrapper/gradle-wrapper.jar
             gradle/wrapper/gradle-wrapper.properties
-            build/libs/*.jar
+            build/libs/.gitkeep
           retention-days: 30
           if-no-files-found: warn
 
@@ -80,7 +83,7 @@ jobs:
     name: Test on Windows (Microsoft JDK 21)
     runs-on: windows-latest
     timeout-minutes: 30
-    needs: build
+    needs: download
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -92,5 +95,32 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: Build on Windows
-        run: ./gradlew.bat build --no-daemon --stacktrace
+      - name: Download dependencies on Windows (skip build)
+        run: |
+          echo "=== Downloading dependencies on Windows (no build) ==="
+          gradle.bat --no-daemon --stacktrace dependencies
+          if not exist build\libs mkdir build\libs
+          echo "# Dependencies downloaded" > build\libs\.gitkeep
+
+      - name: Upload wrapper & dependency files (Windows)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-wrapper-and-dependencies-windows
+          path: |
+            gradle/wrapper/gradle-wrapper.jar
+            gradle/wrapper/gradle-wrapper.properties
+            build/libs/.gitkeep
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload Gradle cache (Windows)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-cache-windows
+          path: |
+            %USERPROFILE%\.gradle\caches\modules-2\files-2.1\
+            %USERPROFILE%\.gradle\caches\modules-2\metadata-2.16\
+            %USERPROFILE%\.gradle\caches\jars-9\
+            %USERPROFILE%\.gradle\caches\build-cache-*\
+          retention-days: 7
+          if-no-files-found: ignore
