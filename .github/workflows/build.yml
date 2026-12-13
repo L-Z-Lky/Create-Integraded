@@ -45,28 +45,32 @@ jobs:
           mkdir -p build/libs
           echo "# Dependencies downloaded" > build/libs/.gitkeep
 
-      - name: Upload wrapper & dependency files
+      - name: Create dependency ZIP bundle
+        run: |
+          echo "=== Creating ZIP bundle ==="
+          # 创建 gradle 缓存的 ZIP
+          zip -r gradle-cache.zip ~/.gradle/caches/ || true
+          # 创建 build 目录的 ZIP
+          zip -r build-output.zip build/ || true
+          ls -la *.zip
+
+      - name: Upload wrapper files
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-wrapper-and-dependencies
+          name: gradle-wrapper
           path: |
             gradle/wrapper/gradle-wrapper.jar
             gradle/wrapper/gradle-wrapper.properties
-            build/libs/.gitkeep
           retention-days: 30
-          if-no-files-found: warn
 
-      - name: Upload Gradle cache (for local offline builds)
+      - name: Upload dependency ZIP bundles
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-cache
+          name: dependencies-zip
           path: |
-            ~/.gradle/caches/modules-2/files-2.1/
-            ~/.gradle/caches/modules-2/metadata-2.16/
-            ~/.gradle/caches/jars-9/
-            ~/.gradle/caches/build-cache-*/
-          retention-days: 7
-          if-no-files-found: ignore
+            gradle-cache.zip
+            build-output.zip
+          retention-days: 30
 
       - name: Commit updated wrapper back to repo
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
@@ -79,8 +83,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  test-windows:
-    name: Test on Windows (Microsoft JDK 21)
+  download-windows:
+    name: Download Dependencies on Windows (Microsoft JDK 21)
     runs-on: windows-latest
     timeout-minutes: 30
     needs: download
@@ -103,25 +107,28 @@ jobs:
           if not exist build\libs mkdir build\libs
           echo # Dependencies downloaded > build\libs\.gitkeep
 
-      - name: Upload wrapper & dependency files (Windows)
+      - name: Create dependency ZIP bundle (Windows)
+        shell: cmd
+        run: |
+          echo === Creating ZIP bundle ===
+          powershell Compress-Archive -Path $env:USERPROFILE\.gradle\caches -DestinationPath gradle-cache.zip -Force
+          powershell Compress-Archive -Path build -DestinationPath build-output.zip -Force
+          dir *.zip
+
+      - name: Upload Windows dependency ZIP bundles
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-wrapper-and-dependencies-windows
+          name: dependencies-zip-windows
+          path: |
+            gradle-cache.zip
+            build-output.zip
+          retention-days: 30
+
+      - name: Upload Windows wrapper files
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-wrapper-windows
           path: |
             gradle/wrapper/gradle-wrapper.jar
             gradle/wrapper/gradle-wrapper.properties
-            build/libs/.gitkeep
           retention-days: 30
-          if-no-files-found: warn
-
-      - name: Upload Gradle cache (Windows)
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-cache-windows
-          path: |
-            %USERPROFILE%\.gradle\caches\modules-2\files-2.1\
-            %USERPROFILE%\.gradle\caches\modules-2\metadata-2.16\
-            %USERPROFILE%\.gradle\caches\jars-9\
-            %USERPROFILE%\.gradle\caches\build-cache-*\
-          retention-days: 7
-          if-no-files-found: ignore
