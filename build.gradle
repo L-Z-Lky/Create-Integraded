@@ -14,16 +14,16 @@ minecraft {
     accessTransformers {
         file 'src/main/resources/META-INF/accesstransformer.cfg'
     }
-    
-    runs {
-        client {
-            workingDirectory file('run')
-        }
+}
 
-        server {
-            workingDirectory file('run')
-            argument '--nogui'
-        }
+runs {
+    client {
+        workingDirectory file('run')
+    }
+
+    server {
+        workingDirectory file('run')
+        argument '--nogui'
     }
 }
 
