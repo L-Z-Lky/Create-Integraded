@@ -54,6 +54,20 @@ jobs:
           zip -r build-output.zip build/ || true
           ls -la *.zip
 
+      - name: Create dependencies directory
+        run: |
+          mkdir -p dependencies
+
+      - name: Move ZIP files to dependencies directory
+        run: |
+          mv gradle-cache.zip dependencies/
+          mv build-output.zip dependencies/
+          echo "# Pre-downloaded dependencies" > dependencies/README.md
+          echo "## How to use these dependencies:" >> dependencies/README.md
+          echo "1. Clone this repository" >> dependencies/README.md
+          echo "2. Extract gradle-cache.zip to ~/.gradle/caches/" >> dependencies/README.md
+          echo "3. Run: ./gradlew --offline build" >> dependencies/README.md
+
       - name: Upload wrapper files
         uses: actions/upload-artifact@v4
         with:
@@ -68,17 +82,17 @@ jobs:
         with:
           name: dependencies-zip
           path: |
-            gradle-cache.zip
-            build-output.zip
+            dependencies/
           retention-days: 30
 
-      - name: Commit updated wrapper back to repo
+      - name: Commit dependencies to repo
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
-          git diff --staged --quiet || git commit -m "chore: update gradle wrapper [skip ci]"
+          git add dependencies/gradle-cache.zip dependencies/build-output.zip dependencies/README.md
+          git diff --staged --quiet || git commit -m "chore: add pre-downloaded dependencies"
           git push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
