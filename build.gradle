@@ -19,12 +19,11 @@ buildscript {
 
 apply plugin: 'net.neoforged.gradle.userdev'
 
-// NeoGradle 7.1.38 配置方式
+// NeoGradle 7.1.38 正确配置方式
 minecraft {
     mappings {
-        // 使用枚举值
-        channel = net.neoforged.gradle.dsl.common.runtime.naming.NamingChannel.OFFICIAL
-        version = '1.21.1'
+        channel = official()
+        version.put "minecraft", "1.21.1"
     }
     
     accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
@@ -48,11 +47,7 @@ minecraft {
 }
 
 // 配置 Java 工具链 (NeoGradle 必需)
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     // NeoForge 仓库
