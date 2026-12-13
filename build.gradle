@@ -19,8 +19,6 @@ buildscript {
 
 apply plugin: 'net.neoforged.gradle.userdev'
 
-import org.gradle.api.tasks.JavaLanguageVersion
-
 // NeoGradle 7.1.38 正确配置方式
 minecraft {
     mappings {
@@ -51,11 +49,8 @@ minecraft {
 }
 
 // 配置 Java 工具链 (NeoGradle 必需)
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
-}
+// 使用整数值（Gradle 8.x 推荐写法）
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     // NeoForge 仓库
