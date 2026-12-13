@@ -45,7 +45,7 @@ repositories {
 
 dependencies {
     // NeoForge 依赖
-    implementation "net.neoforged:neoforge:1.21.1-21.1.0"
+    implementation "net.neoforged:neoforge:${neoforge_version}"
     
     // Create (机械动力) - 核心依赖
     implementation "com.simibubi.create:create:1.21.1-0.6.0"
@@ -65,7 +65,7 @@ jar {
             "Implementation-Title"    : project.name,
             "Implementation-Version"  : project.version,
             "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            "NeoForge-Version"        : "21.1.0",
+            "NeoForge-Version"        : "${neoforge_version}",
             "Minecraft-Version"       : "1.21.1"
         ])
     }
