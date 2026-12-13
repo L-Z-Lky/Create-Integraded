@@ -24,7 +24,7 @@ minecraft {
         server {
             workingDirectory project.file('run')
             systemProperty 'create.devEnv', 'true'
-            programArgument '--nogui'
+            args '--nogui'
         }
         data {
             workingDirectory project.file('run')
@@ -51,7 +51,8 @@ repositories {
 }
 
 dependencies {
-    minecraft 'net.neoforged:neoforge:1.21.1-21.1.0'
+    // NeoForge 依赖
+    implementation fg.deobf("net.neoforged:neoforge:1.21.1-21.1.0")
     
     // Create (机械动力) - 核心依赖
     implementation fg.deobf("com.simibubi.create:create:1.21.1-0.6.0") {
