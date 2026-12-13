@@ -2,8 +2,7 @@ plugins {
     id 'net.neoforged.gradle.userdev' version '7.1.38'
 }
 
-// 配置 Java 工具链 (NeoGradle 必需)
-// 使用 NeoForge 7.1.38 官方推荐写法
+// 这行必须紧跟在 plugins 块之后
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 minecraft {
@@ -24,7 +23,7 @@ minecraft {
         server {
             workingDirectory project.file('run')
             systemProperty 'create.devEnv', 'true'
-            args '--nogui'
+            argument '--nogui'
         }
         data {
             workingDirectory project.file('run')
