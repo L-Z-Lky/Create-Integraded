@@ -15,26 +15,14 @@ minecraft {
     accessTransformers {
         file 'src/main/resources/META-INF/accesstransformer.cfg'
     }
-}
-
-// 注意：这里不需要写 client true / server true
-// 名字就是类型，NeoGradle 会自动生成 runClient / runServer
-runs {
-    configureEach {
-        systemProperty 'forge.logging.markers', 'REGISTRIES'
-        systemProperty 'forge.logging.console.level', 'debug'
-        workingDirectory project.layout.projectDirectory.dir('run').dir(name)
-        modSource project.sourceSets.main
-    }
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        argument '--nogui'
-    }
-    gameTestServer {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+    runs {
+        client {
+            modSource project.sourceSets.main
+        }
+        server {
+            modSource project.sourceSets.main
+            argument '--nogui'
+        }
     }
 }
 
@@ -79,12 +67,4 @@ tasks.named('jar') {
 
 tasks.withType(JavaCompile) {
     options.encoding = 'UTF-8'
-}
-
-tasks.named('runClient') {
-    doFirst { systemProperty 'create.devEnv', 'true' }
-}
-
-tasks.named('runServer') {
-    doFirst { systemProperty 'create.devEnv', 'true' }
 }
