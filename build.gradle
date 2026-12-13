@@ -18,16 +18,11 @@ minecraft {
     runs {
         client {
             workingDirectory file('run')
-            systemProperty 'create.devEnv', 'true'
         }
+
         server {
             workingDirectory file('run')
-            systemProperty 'create.devEnv', 'true'
             argument '--nogui'
-        }
-        data {
-            workingDirectory file('run')
-            systemProperty 'create.devEnv', 'true'
         }
     }
 }
@@ -45,8 +40,7 @@ repositories {
     // Create 官方仓库
     maven { url 'https://maven.createmod.net/releases' }
     
-    // JitPack 镜像 (for Sable)
-    maven { url 'https://jitpack.aliyun.com/' }
+    
 }
 
 dependencies {
@@ -90,9 +84,5 @@ tasks.named('runClient') {
 }
 
 tasks.named('runServer') {
-    doFirst { systemProperty 'create.devEnv', 'true' }
-}
-
-tasks.named('runData') {
     doFirst { systemProperty 'create.devEnv', 'true' }
 }
