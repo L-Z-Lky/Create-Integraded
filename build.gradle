@@ -1,5 +1,8 @@
 buildscript {
     repositories {
+        // Gradle Plugin Portal (获取 JetBrains 插件)
+        gradlePluginPortal()
+        
         // NeoForge Userdev 插件仓库
         maven { url 'https://maven.neoforged.net/releases' }
         
@@ -18,7 +21,6 @@ apply plugin: 'net.neoforged.gradle.userdev'
 
 // NeoGradle 7.1.38 新配置方式
 minecraft {
-    // 移除旧的 mappingsChannel 属性，使用新的配置方式
     mappings {
         channel = 'official'
         version = '1.21.1'
