@@ -78,23 +78,21 @@ jobs:
 
       - name: Create README for dependencies
         run: |
-          cat > dependencies/README.md << 'EOF'
-# Pre-downloaded Dependencies
-
-This directory contains pre-downloaded dependency JAR files for offline builds.
-
-## How to use these dependencies:
-
-1. Clone this repository
-2. Extract/copy the contents of `dependencies/` to `~/.gradle/caches/modules-2/files-2.1/`
-3. Run: `./gradlew --offline build`
-
-## Notes:
-
-- Only JAR files are included (Gradle wrapper itself is in `gradle/wrapper/`)
-- Directory structure matches Gradle cache structure
-- You can use these dependencies for offline builds
-EOF
+          echo '# Pre-downloaded Dependencies' > dependencies/README.md
+          echo '' >> dependencies/README.md
+          echo 'This directory contains pre-downloaded dependency JAR files for offline builds.' >> dependencies/README.md
+          echo '' >> dependencies/README.md
+          echo '## How to use these dependencies:' >> dependencies/README.md
+          echo '' >> dependencies/README.md
+          echo '1. Clone this repository' >> dependencies/README.md
+          echo '2. Extract/copy the contents of `dependencies/` to `~/.gradle/caches/modules-2/files-2.1/`' >> dependencies/README.md
+          echo '3. Run: `./gradlew --offline build`' >> dependencies/README.md
+          echo '' >> dependencies/README.md
+          echo '## Notes:' >> dependencies/README.md
+          echo '' >> dependencies/README.md
+          echo '- Only JAR files are included (Gradle wrapper itself is in `gradle/wrapper/`)' >> dependencies/README.md
+          echo '- Directory structure matches Gradle cache structure' >> dependencies/README.md
+          echo '- You can use these dependencies for offline builds' >> dependencies/README.md
 
       - name: Upload wrapper files
         uses: actions/upload-artifact@v4
