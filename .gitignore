@@ -28,7 +28,10 @@ gradle.properties.local
 *.jar
 !src/**/*.jar
 !gradle/wrapper/gradle-wrapper.jar
-*.zip
+
+# ZIP files (exclude Gradle wrapper, allow dependencies)
+gradle-wrapper*.zip
+!dependencies/*.zip
 
 # Create mod development
 src/main/resources/META-INF/accesstransformer.cfg.bak
