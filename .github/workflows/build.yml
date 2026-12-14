@@ -50,7 +50,7 @@ jobs:
           echo "=== Creating dependency directory structure ==="
           mkdir -p dependencies
 
-      - name: Copy JAR files (excluding Gradle wrapper itself)
+      - name: Copy JAR files (including NeoGradle plugin)
         run: |
           echo "=== Copying JAR files ===" 
           cd ~/.gradle/caches/modules-2/files-2.1/
@@ -75,6 +75,10 @@ jobs:
           find dependencies -name "*.jar" | head -20
           echo "..."
           echo "Total JARs: $(find dependencies -name '*.jar' | wc -l)"
+          
+          # Verify NeoForge plugin is present
+          echo "=== NeoForge Plugin Check ==="
+          find dependencies -path "*net.neoforged.gradle*" -name "*.jar" 2>/dev/null || echo "No NeoForge plugin JARs found"
 
       - name: Create README for dependencies
         run: |
@@ -93,6 +97,7 @@ jobs:
           echo '- Only JAR files are included (Gradle wrapper itself is in `gradle/wrapper/`)' >> dependencies/README.md
           echo '- Directory structure matches Gradle cache structure' >> dependencies/README.md
           echo '- You can use these dependencies for offline builds' >> dependencies/README.md
+          echo '- NeoForge plugin JARs are included for offline mod development' >> dependencies/README.md
 
       - name: Upload wrapper files
         uses: actions/upload-artifact@v4
@@ -163,7 +168,7 @@ jobs:
           echo === Creating dependency directory structure ===
           if not exist dependencies mkdir dependencies
 
-      - name: Copy JAR files (Windows, excluding Gradle wrapper)
+      - name: Copy JAR files (Windows, including NeoGradle plugin)
         shell: cmd
         run: |
           echo === Copying JAR files ===
@@ -180,6 +185,9 @@ jobs:
           )
           dir dependencies /s /b *.jar | findstr .jar > nul
           echo Total JARs copied: check output above
+          
+          echo === NeoForge Plugin Check (Windows) ===
+          dir dependencies /s *.jar | findstr "net.neoforged.gradle" || echo No NeoForge plugin JARs found
 
       - name: Upload Windows dependencies
         uses: actions/upload-artifact@v4
