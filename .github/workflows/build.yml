@@ -32,16 +32,6 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Generate Gradle Wrapper (downloads from Tencent mirror)
-        run: |
-          echo "=== Generating Gradle Wrapper ==="
-          ./gradlew wrapper --gradle-version 8.14 --no-daemon
-
-      - name: Create dependency directory structure
-        run: |
-          echo "=== Creating dependency directory structure ==="
-          mkdir -p dependencies
-
       - name: Download NeoGradle plugin via curl
         # NeoGradle plugin (net.neoforged.gradle:userdev:7.1.38)
         run: |
@@ -65,46 +55,40 @@ jobs:
             # Try alternative URLs
             curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" \
               "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar" 2>/dev/null || \
-            echo "Could not download NeoGradle plugin, will try via Gradle"
+            echo "Could not download NeoGradle plugin from curl, will try via Gradle"
           fi
 
-      - name: Download other dependencies via Gradle
+      - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
-          echo "=== Downloading dependencies via Gradle ==="
-          ./gradlew --no-daemon --stacktrace dependencies
-          # 创建一个空的构建目录以保存依赖
-          mkdir -p build/libs
-          echo "# Dependencies downloaded" > build/libs/.gitkeep
+          echo "=== Generating Gradle Wrapper ==="
+          ./gradlew wrapper --gradle-version 8.14 --no-daemon
 
-      - name: Copy JAR files (including NeoGradle plugin)
+      - name: Create dependency directory structure
         run: |
-          echo "=== Copying JAR files ===" 
-          cd ~/.gradle/caches/modules-2/files-2.1/
+          echo "=== Creating dependency directory structure ==="
+          mkdir -p dependencies
+
+      - name: Copy NeoGradle plugin to dependencies
+        run: |
+          echo "=== Copying NeoGradle plugin to dependencies ==="
           
-          # Copy all JARs except gradle wrapper
-          find . -name "*.jar" | while read jar_file; do
-            # Skip gradle-wrapper.jar
-            if [[ "$jar_file" == *"gradle-wrapper.jar" ]]; then
-              echo "Skipping gradle wrapper: $jar_file"
-              continue
-            fi
-            
-            # Get the relative path structure
-            rel_path="${jar_file#./}"
-            target_dir="dependencies/$rel_path"
-            mkdir -p "$(dirname "$target_dir")"
-            cp "$jar_file" "$target_dir"
-          done
+          PLUGIN_DIR="$HOME/.gradle/caches/modules-2/files-2.1/net.neoforged.gradle/userdev/7.1.38"
           
-          # List what we have
-          echo "=== Copied JARs ==="
-          find dependencies -name "*.jar" | head -20
-          echo "..."
-          echo "Total JARs: $(find dependencies -name '*.jar' | wc -l)"
-          
-          # Verify NeoForge plugin is present
-          echo "=== NeoForge Plugin Check ==="
-          find dependencies -path "*net.neoforged.gradle*" -name "*.jar" 2>/dev/null || echo "No NeoForge plugin JARs found"
+          if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
+            # Copy to dependencies preserving structure
+            cp "$PLUGIN_DIR/userdev-7.1.38.jar" dependencies/
+            echo "Copied NeoGradle plugin to: dependencies/userdev-7.1.38.jar"
+          else
+            echo "NeoGradle plugin not found in cache"
+          fi
+
+      - name: Copy Gradle wrapper
+        run: |
+          echo "=== Copying Gradle wrapper ==="
+          mkdir -p dependencies/gradle/wrapper
+          cp gradle/wrapper/gradle-wrapper.jar dependencies/gradle/wrapper/
+          cp gradle/wrapper/gradle-wrapper.properties dependencies/gradle/wrapper/
+          echo "Copied Gradle wrapper files"
 
       - name: Create README for dependencies
         run: |
@@ -124,6 +108,13 @@ jobs:
           echo '- Directory structure matches Gradle cache structure' >> dependencies/README.md
           echo '- You can use these dependencies for offline builds' >> dependencies/README.md
           echo '- NeoForge plugin JARs are included for offline mod development' >> dependencies/README.md
+
+      - name: List all files in dependencies
+        run: |
+          echo "=== Contents of dependencies/ ==="
+          find dependencies -type f
+          echo ""
+          echo "=== Total files: $(find dependencies -type f | wc -l) ==="
 
       - name: Upload wrapper files
         uses: actions/upload-artifact@v4
@@ -148,8 +139,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
-          git diff --staged --quiet || git commit -m "chore: update gradle wrapper"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update gradle wrapper"
+            git push
+          else
+            echo "No wrapper files to commit"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -159,8 +154,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f dependencies/
-          git diff --staged --quiet || git commit -m "chore: add pre-downloaded dependencies"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: add pre-downloaded dependencies"
+            git push
+          else
+            echo "No dependencies to commit"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -208,62 +207,28 @@ jobs:
             curl -L --retry 3 --retry-delay 2 -o "%PLUGIN_DIR%\userdev-7.1.38.jar" "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
           )
 
-      - name: Download other dependencies via Gradle (Windows)
+      - name: Copy NeoGradle plugin to dependencies (Windows)
         shell: cmd
         run: |
-          echo === Downloading dependencies on Windows ===
-          gradle.bat --no-daemon --stacktrace dependencies
-          if not exist build\libs mkdir build\libs
-          echo # Dependencies downloaded > build\libs\.gitkeep
+          echo === Copying NeoGradle plugin to dependencies ===
+          
+          set "PLUGIN_DIR=%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.neoforged.gradle\userdev\7.1.38"
+          
+          if exist "%PLUGIN_DIR%\userdev-7.1.38.jar" (
+            copy "%PLUGIN_DIR%\userdev-7.1.38.jar" dependencies\
+            echo Copied NeoGradle plugin to: dependencies\userdev-7.1.38.jar
+          ) else (
+            echo NeoGradle plugin not found in cache
+          )
 
-      - name: Copy JAR files (Windows, including NeoGradle plugin)
+      - name: Copy Gradle wrapper (Windows)
         shell: cmd
         run: |
-          echo === Copying JAR files ===
-          
-          rem Find the Gradle cache directory
-          set "GRADLE_CACHE="
-          if exist "%USERPROFILE%\.gradle\caches\modules-2\files-2.1\" (
-            set "GRADLE_CACHE=%USERPROFILE%\.gradle\caches\modules-2\files-2.1"
-          )
-          
-          if not defined GRADLE_CACHE (
-            echo Searching for Gradle cache directory...
-            for /f "delims=" %%d in ('dir /s /b "%USERPROFILE%\.gradle" 2^>nul ^| findstr files-2\.1') do (
-              set "GRADLE_CACHE=%%d"
-            )
-          )
-          
-          if not defined GRADLE_CACHE (
-            echo WARNING: Gradle cache directory not found at default location
-            set "GRADLE_CACHE=%PLUGIN_DIR%"
-          )
-          
-          echo Gradle cache location: %GRADLE_CACHE%
-          
-          if exist "%GRADLE_CACHE%" (
-            cd /d "%GRADLE_CACHE%"
-            
-            for /r %%f in (*.jar) do (
-              echo %%f | findstr /i "gradle-wrapper.jar" >nul
-              if errorlevel 1 (
-                set "rel_path=%%f"
-                set "rel_path=%%rel_path:~2%%"
-                set "target_dir=dependencies\%%rel_path%"
-                if not exist "dependencies\%%rel_path" mkdir "dependencies\%%rel_path"
-                copy "%%f" "dependencies\%%rel_path" >nul
-              )
-            )
-          )
-          
-          dir dependencies /s /b *.jar 2>nul | findstr .jar > nul
-          
-          echo === NeoForge Plugin Check (Windows) ===
-          dir dependencies /s *.jar 2>nul | findstr "net.neoforged.gradle" && (
-            echo NeoForge plugin JARs found!
-          ) || (
-            echo No NeoForge plugin JARs found
-          )
+          echo === Copying Gradle wrapper ===
+          if not exist dependencies\gradle\wrapper mkdir dependencies\gradle\wrapper
+          copy gradle\wrapper\gradle-wrapper.jar dependencies\gradle\wrapper\
+          copy gradle\wrapper\gradle-wrapper.properties dependencies\gradle\wrapper\
+          echo Copied Gradle wrapper files
 
       - name: Upload Windows dependencies
         uses: actions/upload-artifact@v4
