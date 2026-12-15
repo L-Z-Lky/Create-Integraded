@@ -33,7 +33,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Download NeoGradle plugin via curl
-        # NeoGradle plugin (net.neoforged.gradle:userdev:7.1.38)
+        # Downloads NeoGradle userdev plugin (net.neoforged.gradle:userdev:7.1.38) and its POM
         run: |
           echo "=== Downloading NeoGradle plugin via curl ==="
           
