@@ -77,21 +77,24 @@ jobs:
           ./gradlew wrapper --gradle-version 8.14 --no-daemon
           
           echo "=== Downloading Gradle Wrapper Properties ==="
-          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.properties \
-            https://mirrors.cloud.tencent.com/gradle/gradle-wrapper.properties
+          # Create gradle/wrapper directory
+          mkdir -p gradle/wrapper
           
-          # If curl failed, create properties file directly
-          if [ ! -f gradle/wrapper/gradle-wrapper.properties ]; then
-            cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
-distributionBase=GRADLE_USER_HOME
-distributionPath=wrapper/dists
-distributionUrl=https\://mirrors.cloud.tencent.com/gradle/gradle-8.14-bin.zip
-networkTimeout=10000
-validateDistributionUrl=true
-zipStoreBase=GRADLE_USER_HOME
-zipStorePath=wrapper/dists
-EOF
-          fi
+          # Download from Tencent mirror, or create manually if failed
+          curl -L --retry 3 --retry-delay 2 \
+            -o gradle/wrapper/gradle-wrapper.properties \
+            https://mirrors.cloud.tencent.com/gradle/gradle-wrapper.properties || \
+          {
+            echo "distributionBase=GRADLE_USER_HOME" > gradle/wrapper/gradle-wrapper.properties
+            echo "distributionPath=wrapper/dists" >> gradle/wrapper/gradle-wrapper.properties
+            echo "distributionUrl=https://mirrors.cloud.tencent.com/gradle/gradle-8.14-bin.zip" >> gradle/wrapper/gradle-wrapper.properties
+            echo "networkTimeout=10000" >> gradle/wrapper/gradle-wrapper.properties
+            echo "validateDistributionUrl=true" >> gradle/wrapper/gradle-wrapper.properties
+            echo "zipStoreBase=GRADLE_USER_HOME" >> gradle/wrapper/gradle-wrapper.properties
+            echo "zipStorePath=wrapper/dists" >> gradle/wrapper/gradle-wrapper.properties
+          }
+          
+          echo "Gradle wrapper properties created"
 
       - name: Create dependency directory structure
         run: |
