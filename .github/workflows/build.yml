@@ -43,25 +43,49 @@ jobs:
           
           # Download NeoGradle plugin JAR from NeoForge Maven
           PLUGIN_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
+          POM_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.pom"
           
-          echo "Downloading from: $PLUGIN_URL"
+          echo "Downloading JAR from: $PLUGIN_URL"
           curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" "$PLUGIN_URL"
+          
+          echo "Downloading POM from: $POM_URL"
+          curl -L --retry 3 --retry-delay 2 -o "dependencies/net/neoforged/gradle/userdev/7.1.38.pom" "$POM_URL"
           
           if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
             echo "Successfully downloaded NeoGradle plugin"
             ls -la "$PLUGIN_DIR/userdev-7.1.38.jar"
           else
             echo "Failed to download NeoGradle plugin JAR from primary URL, trying alternatives..."
-            # Try alternative URLs
             curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" \
               "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar" 2>/dev/null || \
             echo "Could not download NeoGradle plugin from curl, will try via Gradle"
+          fi
+          
+          if [ -f "dependencies/net/neoforged/gradle/userdev/7.1.38.pom" ]; then
+            echo "Successfully downloaded NeoGradle plugin POM"
+            ls -la "dependencies/net/neoforged/gradle/userdev/7.1.38.pom"
           fi
 
       - name: Generate Gradle Wrapper (downloads from Tencent mirror)
         run: |
           echo "=== Generating Gradle Wrapper ==="
+          # Try to download from Tencent mirror first, fallback to official
+          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.jar \
+            https://mirrors.cloud.tencent.com/gradle/wrapper/gradle-wrapper.jar || \
+          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.jar \
+            https://github.com/gradle/gradle/raw/v8.14.0/gradle/wrapper/gradle-wrapper.jar || \
           ./gradlew wrapper --gradle-version 8.14 --no-daemon
+          
+          echo "=== Downloading Gradle Wrapper Properties ==="
+          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.properties \
+            https://mirrors.cloud.tencent.com/gradle/gradle-wrapper.properties || \
+          echo "distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://mirrors.cloud.tencent.com/gradle/gradle-8.14-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists" > gradle/wrapper/gradle-wrapper.properties
 
       - name: Create dependency directory structure
         run: |
@@ -75,9 +99,21 @@ jobs:
           PLUGIN_DIR="$HOME/.gradle/caches/modules-2/files-2.1/net.neoforged.gradle/userdev/7.1.38"
           
           if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
-            # Copy to dependencies preserving structure
+            # Calculate SHA256 hash for Gradle cache directory structure
+            HASH=$(sha256sum "$PLUGIN_DIR/userdev-7.1.38.jar" | cut -d' ' -f1 | cut -c1-8)
+            echo "Calculated hash: $HASH"
+            
+            # Create hashed directory and copy JAR
+            HASHED_DIR="$PLUGIN_DIR/$HASH"
+            mkdir -p "$HASHED_DIR"
+            cp "$PLUGIN_DIR/userdev-7.1.38.jar" "$HASHED_DIR/"
+            
+            # Also copy to top-level dependencies for easy access
             cp "$PLUGIN_DIR/userdev-7.1.38.jar" dependencies/
-            echo "Copied NeoGradle plugin to: dependencies/userdev-7.1.38.jar"
+            
+            echo "Copied NeoGradle plugin to:"
+            echo "  - $HASHED_DIR/userdev-7.1.38.jar (for offline builds)"
+            echo "  - dependencies/userdev-7.1.38.jar (for git)"
           else
             echo "NeoGradle plugin not found in cache"
           fi
@@ -194,17 +230,28 @@ jobs:
           set "PLUGIN_DIR=%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.neoforged.gradle\userdev\7.1.38"
           if not exist "%PLUGIN_DIR%" mkdir "%PLUGIN_DIR%"
           
+          rem Create dependencies subdirectories for POM
+          if not exist dependencies\network.neoforged.gradle\userdev mkdir dependencies\network.neoforged.gradle\userdev
+          
           rem Download NeoGradle plugin JAR from NeoForge Maven
           set "PLUGIN_URL=https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
+          set "POM_URL=https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.pom"
           
-          echo Downloading from: %PLUGIN_URL%
+          echo Downloading JAR from: %PLUGIN_URL%
           curl -L --retry 3 --retry-delay 2 -o "%PLUGIN_DIR%\userdev-7.1.38.jar" "%PLUGIN_URL%"
           
+          echo Downloading POM from: %POM_URL%
+          curl -L --retry 3 --retry-delay 2 -o "dependencies\network.neoforged.gradle\userdev\userdev-7.1.38.pom" "%POM_URL%"
+          
           if exist "%PLUGIN_DIR%\userdev-7.1.38.jar" (
-            echo Successfully downloaded NeoGradle plugin
+            echo Successfully downloaded NeoGradle plugin JAR
           ) else (
             echo Failed to download NeoGradle plugin JAR from primary URL, trying alternatives...
             curl -L --retry 3 --retry-delay 2 -o "%PLUGIN_DIR%\userdev-7.1.38.jar" "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
+          )
+          
+          if exist "dependencies\network.neoforged.gradle\userdev\userdev-7.1.38.pom" (
+            echo Successfully downloaded NeoGradle plugin POM
           )
 
       - name: Copy NeoGradle plugin to dependencies (Windows)
