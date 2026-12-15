@@ -49,6 +49,8 @@ jobs:
           curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" "$PLUGIN_URL"
           
           echo "Downloading POM from: $POM_URL"
+          # Create directory structure for POM
+          mkdir -p "dependencies/net/neoforged/gradle/userdev"
           curl -L --retry 3 --retry-delay 2 -o "dependencies/net/neoforged/gradle/userdev/7.1.38.pom" "$POM_URL"
           
           if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
