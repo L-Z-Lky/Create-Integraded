@@ -42,7 +42,7 @@ jobs:
           # NeoForge itself: main artifact carries the "universal" classifier
           NF="$DEPS/net/neoforged/neoforge/21.1.265"
           mkdir -p "$NF"
-          for f in neoforge-21.1.265.pom neoforge-21.1.265.module neoforge-21.1.265-universal.jar; do
+          for f in neoforge-21.1.265.pom neoforge-21.1.265.module neoforge-21.1.265-universal.jar neoforge-21.1.265-userdev.jar; do
             code=$(curl -sSL --retry 3 --retry-delay 2 -w '%{http_code}' -o "$NF/$f" "$BASE/net/neoforged/neoforge/21.1.265/$f" || echo 000)
             if [ "$code" = "200" ]; then
               echo "OK   $f ($(stat -c%s "$NF/$f") bytes)"
@@ -180,6 +180,15 @@ jobs:
         with:
           name: gradle-module-cache
           path: cache-export/
+          retention-days: 30
+
+      - name: Upload NeoForge core artifacts (small)
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoforge-core
+          path: |
+            dependencies/net/neoforged/neoforge/
+            dependencies/net/neoforged/gradle/
           retention-days: 30
 
       - name: Commit dependencies and wrapper to repo
