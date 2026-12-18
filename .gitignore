@@ -29,9 +29,16 @@ gradle.properties.local
 !src/**/*.jar
 !gradle/wrapper/gradle-wrapper.jar
 
+# Pre-downloaded dependency tree (kept on disk, not in git).
+# The CI workflow (.github/workflows/build.yml) regenerates it.
+dependencies/
+!dependencies/README.md
+
+# Local Maven repository mirror
+local-maven-repo/
+
 # ZIP files (exclude Gradle wrapper, allow dependencies)
 gradle-wrapper*.zip
-!dependencies/*.zip
 
 # Create mod development
 src/main/resources/META-INF/accesstransformer.cfg.bak

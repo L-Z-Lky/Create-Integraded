@@ -1,5 +1,10 @@
 name: Download Dependencies
 
+# Runs on GitHub's overseas runners, which can reach maven.neoforged.net
+# (blocked from mainland China). It downloads the NeoGradle plugin together
+# with its complete dependency chain into dependencies/ using the standard
+# Maven layout, so the project can be built offline elsewhere.
+
 on:
   push:
     branches: [ main, master ]
@@ -12,15 +17,13 @@ permissions:
 
 jobs:
   download:
-    name: Download Dependencies on Ubuntu (Microsoft JDK 21)
+    name: Download dependencies on Ubuntu (Microsoft JDK 21)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup JDK 21 (Microsoft Build of OpenJDK)
         uses: actions/setup-java@v4
@@ -29,148 +32,140 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      - name: Download NeoGradle plugin via curl
-        # Downloads NeoGradle userdev plugin (net.neoforged.gradle:userdev:7.1.38) and its POM
+      - name: Resolve NeoForge artifacts (IPv4 preferred)
+        env:
+          GRADLE_OPTS: -Djava.net.preferIPv4Stack=true
         run: |
-          echo "=== Downloading NeoGradle plugin via curl ==="
-          
-          # Create target directory in Gradle cache
-          PLUGIN_DIR="$HOME/.gradle/caches/modules-2/files-2.1/net.neoforged.gradle/userdev/7.1.38"
-          mkdir -p "$PLUGIN_DIR"
-          
-          # Download NeoGradle plugin JAR from NeoForge Maven
-          PLUGIN_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
-          POM_URL="https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.pom"
-          
-          echo "Downloading JAR from: $PLUGIN_URL"
-          curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" "$PLUGIN_URL"
-          
-          echo "Downloading POM from: $POM_URL"
-          # Create directory structure for POM
-          mkdir -p "dependencies/net/neoforged/gradle/userdev"
-          curl -L --retry 3 --retry-delay 2 -o "dependencies/net/neoforged/gradle/userdev/7.1.38.pom" "$POM_URL"
-          
-          if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
-            echo "Successfully downloaded NeoGradle plugin"
-            ls -la "$PLUGIN_DIR/userdev-7.1.38.jar"
+          set -u
+          BASE=https://maven.neoforged.net/releases
+          DEPS="$GITHUB_WORKSPACE/dependencies"
+          # NeoForge itself: main artifact carries the "universal" classifier
+          NF="$DEPS/net/neoforged/neoforge/21.1.265"
+          mkdir -p "$NF"
+          for f in neoforge-21.1.265.pom neoforge-21.1.265.module neoforge-21.1.265-universal.jar; do
+            code=$(curl -sSL --retry 3 --retry-delay 2 -w '%{http_code}' -o "$NF/$f" "$BASE/net/neoforged/neoforge/21.1.265/$f" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "OK   $f ($(stat -c%s "$NF/$f") bytes)"
+            else
+              echo "MISS $f ($code)"
+              rm -f "$NF/$f"
+            fi
+          done
+
+      - name: Fetch NeoGradle plugin and its dependency chain
+        run: |
+          set -u
+          BASE=https://maven.neoforged.net/releases
+          DEPS="$GITHUB_WORKSPACE/dependencies"
+          COORDS="
+          net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38
+          net/neoforged/gradle/common/7.1.38/common-7.1.38
+          net/neoforged/gradle/neoform/7.1.38/neoform-7.1.38
+          net/neoforged/gradle/dsl-userdev/7.1.38/dsl-userdev-7.1.38
+          net/neoforged/groovydslimprover/2.0.0/groovydslimprover-2.0.0
+          "
+          for coord in $COORDS; do
+            base=$(basename "$coord")
+            dir="$DEPS/$(dirname "$coord")"
+            mkdir -p "$dir"
+            for ext in jar pom module; do
+              out="$dir/$base.$ext"
+              code=$(curl -sSL --retry 3 --retry-delay 2 -w '%{http_code}' -o "$out" "$BASE/$coord.$ext" || echo 000)
+              if [ "$code" = "200" ]; then
+                echo "OK   $coord.$ext ($(stat -c%s "$out") bytes)"
+              else
+                echo "MISS $coord.$ext ($code)"
+                rm -f "$out"
+              fi
+            done
+          done
+
+      - name: Resolve remaining transitive dependencies with Maven
+        run: |
+          cat > pom.xml <<'EOF'
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local</groupId>
+            <artifactId>fetch</artifactId>
+            <version>1</version>
+            <packaging>jar</packaging>
+            <repositories>
+              <repository><id>neoforged</id><url>https://maven.neoforged.net/releases</url></repository>
+              <repository><id>central</id><url>https://repo1.maven.org/maven2</url></repository>
+            </repositories>
+            <dependencies>
+              <dependency>
+                <groupId>net.neoforged.gradle</groupId>
+                <artifactId>userdev</artifactId>
+                <version>7.1.38</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+          mvn -B -q dependency:go-offline 2>&1 | tail -20 || true
+          echo "--- m2 repository ---"
+          du -sh ~/.m2/repository || true
+          find ~/.m2/repository -name "*.jar" | wc -l
+
+      - name: Merge Maven repository into dependencies/
+        run: |
+          DEPS="$GITHUB_WORKSPACE/dependencies"
+          if [ -d ~/.m2/repository ]; then
+            cp -rn ~/.m2/repository/. "$DEPS"/ || true
+          fi
+          echo "--- total files in dependencies/ ---"
+          find "$DEPS" -type f | wc -l
+          find "$DEPS" -path "*neoforged*" -type f | head -30
+
+      - name: Ensure a valid Gradle wrapper
+        run: |
+          set -u
+          echo "=== Checking gradle wrapper ==="
+          VALID=0
+          if [ -f gradle/wrapper/gradle-wrapper.jar ] && \
+             unzip -l gradle/wrapper/gradle-wrapper.jar 2>/dev/null | grep -q "GradleWrapperMain.class"; then
+            VALID=1
+          fi
+          if [ "$VALID" = "0" ]; then
+            echo "wrapper jar missing or invalid -> generating with Gradle 8.14"
+            curl -sSL --retry 3 -o /tmp/gradle.zip \
+              https://services.gradle.org/distributions/gradle-8.14-bin.zip
+            unzip -q -o /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.14/bin/gradle wrapper --gradle-version 8.14 --no-daemon
           else
-            echo "Failed to download NeoGradle plugin JAR from primary URL, trying alternatives..."
-            curl -L --retry 3 --retry-delay 2 -o "$PLUGIN_DIR/userdev-7.1.38.jar" \
-              "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar" 2>/dev/null || \
-            echo "Could not download NeoGradle plugin from curl, will try via Gradle"
+            echo "wrapper jar is valid"
           fi
-          
-          if [ -f "dependencies/net/neoforged/gradle/userdev/7.1.38.pom" ]; then
-            echo "Successfully downloaded NeoGradle plugin POM"
-            ls -la "dependencies/net/neoforged/gradle/userdev/7.1.38.pom"
-          fi
+          unzip -l gradle/wrapper/gradle-wrapper.jar | grep GradleWrapperMain.class
+          cat gradle/wrapper/gradle-wrapper.properties
 
-      - name: Generate Gradle Wrapper (downloads from Tencent mirror)
+      - name: Build the project (pulls the full NeoForge graph)
+        env:
+          GRADLE_OPTS: -Djava.net.preferIPv4Stack=true
         run: |
-          echo "=== Generating Gradle Wrapper ==="
-          # Try to download from Tencent mirror first, fallback to official
-          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.jar \
-            https://mirrors.cloud.tencent.com/gradle/wrapper/gradle-wrapper.jar || \
-          curl -L --retry 3 --retry-delay 2 -o gradle/wrapper/gradle-wrapper.jar \
-            https://github.com/gradle/gradle/raw/v8.14.0/gradle/wrapper/gradle-wrapper.jar || \
-          ./gradlew wrapper --gradle-version 8.14 --no-daemon
-          
-          echo "=== Downloading Gradle Wrapper Properties ==="
-          # Create gradle/wrapper directory
-          mkdir -p gradle/wrapper
-          
-          # Download from Tencent mirror, or create manually if failed
-          curl -L --retry 3 --retry-delay 2 \
-            -o gradle/wrapper/gradle-wrapper.properties \
-            https://mirrors.cloud.tencent.com/gradle/gradle-wrapper.properties || \
-          {
-            echo "distributionBase=GRADLE_USER_HOME" > gradle/wrapper/gradle-wrapper.properties
-            echo "distributionPath=wrapper/dists" >> gradle/wrapper/gradle-wrapper.properties
-            echo "distributionUrl=https://mirrors.cloud.tencent.com/gradle/gradle-8.14-bin.zip" >> gradle/wrapper/gradle-wrapper.properties
-            echo "networkTimeout=10000" >> gradle/wrapper/gradle-wrapper.properties
-            echo "validateDistributionUrl=true" >> gradle/wrapper/gradle-wrapper.properties
-            echo "zipStoreBase=GRADLE_USER_HOME" >> gradle/wrapper/gradle-wrapper.properties
-            echo "zipStorePath=wrapper/dists" >> gradle/wrapper/gradle-wrapper.properties
-          }
-          
-          echo "Gradle wrapper properties created"
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain build 2>&1 | tail -80 || true
+          echo "--- cache size ---"
+          du -sh ~/.gradle/caches/modules-2 || true
+          find ~/.gradle/caches/modules-2/files-2.1 -type f | wc -l
 
-      - name: Create dependency directory structure
+      - name: Export the Gradle module cache
         run: |
-          echo "=== Creating dependency directory structure ==="
-          mkdir -p dependencies
-
-      - name: Copy NeoGradle plugin to dependencies
-        run: |
-          echo "=== Copying NeoGradle plugin to dependencies ==="
-          
-          PLUGIN_DIR="$HOME/.gradle/caches/modules-2/files-2.1/net.neoforged.gradle/userdev/7.1.38"
-          
-          if [ -f "$PLUGIN_DIR/userdev-7.1.38.jar" ]; then
-            # Calculate SHA256 hash for Gradle cache directory structure
-            HASH=$(sha256sum "$PLUGIN_DIR/userdev-7.1.38.jar" | cut -d' ' -f1 | cut -c1-8)
-            echo "Calculated hash: $HASH"
-            
-            # Create hashed directory and copy JAR
-            HASHED_DIR="$PLUGIN_DIR/$HASH"
-            mkdir -p "$HASHED_DIR"
-            cp "$PLUGIN_DIR/userdev-7.1.38.jar" "$HASHED_DIR/"
-            
-            # Also copy to top-level dependencies for easy access
-            cp "$PLUGIN_DIR/userdev-7.1.38.jar" dependencies/
-            
-            echo "Copied NeoGradle plugin to:"
-            echo "  - $HASHED_DIR/userdev-7.1.38.jar (for offline builds)"
-            echo "  - dependencies/userdev-7.1.38.jar (for git)"
-          else
-            echo "NeoGradle plugin not found in cache"
-          fi
-
-      - name: Copy Gradle wrapper
-        run: |
-          echo "=== Copying Gradle wrapper ==="
-          mkdir -p dependencies/gradle/wrapper
-          cp gradle/wrapper/gradle-wrapper.jar dependencies/gradle/wrapper/
-          cp gradle/wrapper/gradle-wrapper.properties dependencies/gradle/wrapper/
-          echo "Copied Gradle wrapper files"
-
-      - name: Create README for dependencies
-        run: |
-          echo '# Pre-downloaded Dependencies' > dependencies/README.md
-          echo '' >> dependencies/README.md
-          echo 'This directory contains pre-downloaded dependency JAR files for offline builds.' >> dependencies/README.md
-          echo '' >> dependencies/README.md
-          echo '## How to use these dependencies:' >> dependencies/README.md
-          echo '' >> dependencies/README.md
-          echo '1. Clone this repository' >> dependencies/README.md
-          echo '2. Extract/copy the contents of `dependencies/` to `~/.gradle/caches/modules-2/files-2.1/`' >> dependencies/README.md
-          echo '3. Run: `./gradlew --offline build`' >> dependencies/README.md
-          echo '' >> dependencies/README.md
-          echo '## Notes:' >> dependencies/README.md
-          echo '' >> dependencies/README.md
-          echo '- Only JAR files are included (Gradle wrapper itself is in `gradle/wrapper/`)' >> dependencies/README.md
-          echo '- Directory structure matches Gradle cache structure' >> dependencies/README.md
-          echo '- You can use these dependencies for offline builds' >> dependencies/README.md
-          echo '- NeoForge plugin JARs are included for offline mod development' >> dependencies/README.md
+          mkdir -p cache-export/modules-2
+          cp -r ~/.gradle/caches/modules-2/files-2.1 cache-export/modules-2/ 2>/dev/null || true
+          for d in ~/.gradle/caches/modules-2/metadata-*; do
+            [ -d "$d" ] && cp -r "$d" cache-export/modules-2/ || true
+          done
+          for d in ~/.gradle/caches/modules-2/file-* ~/.gradle/caches/modules-2/resources-*; do
+            [ -d "$d" ] && cp -r "$d" cache-export/modules-2/ || true
+          done
+          du -sh cache-export
+          find cache-export -type f | wc -l
 
       - name: List all files in dependencies
         run: |
-          echo "=== Contents of dependencies/ ==="
-          find dependencies -type f
+          find dependencies -type f | sort
           echo ""
           echo "=== Total files: $(find dependencies -type f | wc -l) ==="
-
-      - name: Upload wrapper files
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-wrapper
-          path: |
-            gradle/wrapper/gradle-wrapper.jar
-            gradle/wrapper/gradle-wrapper.properties
-          retention-days: 30
 
       - name: Upload dependencies
         uses: actions/upload-artifact@v4
@@ -180,118 +175,25 @@ jobs:
             dependencies/
           retention-days: 30
 
-      - name: Commit wrapper files to repo
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: update gradle wrapper"
-            git push
-          else
-            echo "No wrapper files to commit"
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Commit dependencies to repo
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dependencies/
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: add pre-downloaded dependencies"
-            git push
-          else
-            echo "No dependencies to commit"
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  download-windows:
-    name: Download Dependencies on Windows (Microsoft JDK 21)
-    runs-on: windows-latest
-    timeout-minutes: 30
-    needs: download
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup JDK 21 (Microsoft Build of OpenJDK)
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'microsoft'
-          java-version: '21'
-          cache: 'gradle'
-
-      - name: Create dependency directory structure (Windows)
-        shell: cmd
-        run: |
-          echo === Creating dependency directory structure ===
-          if not exist dependencies mkdir dependencies
-
-      - name: Download NeoGradle plugin via curl (Windows)
-        shell: cmd
-        run: |
-          echo === Downloading NeoGradle plugin via curl ===
-          
-          rem Create target directory in Gradle cache
-          set "PLUGIN_DIR=%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.neoforged.gradle\userdev\7.1.38"
-          if not exist "%PLUGIN_DIR%" mkdir "%PLUGIN_DIR%"
-          
-          rem Create dependencies subdirectories for POM
-          if not exist dependencies\network.neoforged.gradle\userdev mkdir dependencies\network.neoforged.gradle\userdev
-          
-          rem Download NeoGradle plugin JAR from NeoForge Maven
-          set "PLUGIN_URL=https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
-          set "POM_URL=https://maven.neoforged.net/releases/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.pom"
-          
-          echo Downloading JAR from: %PLUGIN_URL%
-          curl -L --retry 3 --retry-delay 2 -o "%PLUGIN_DIR%\userdev-7.1.38.jar" "%PLUGIN_URL%"
-          
-          echo Downloading POM from: %POM_URL%
-          curl -L --retry 3 --retry-delay 2 -o "dependencies\network.neoforged.gradle\userdev\userdev-7.1.38.pom" "%POM_URL%"
-          
-          if exist "%PLUGIN_DIR%\userdev-7.1.38.jar" (
-            echo Successfully downloaded NeoGradle plugin JAR
-          ) else (
-            echo Failed to download NeoGradle plugin JAR from primary URL, trying alternatives...
-            curl -L --retry 3 --retry-delay 2 -o "%PLUGIN_DIR%\userdev-7.1.38.jar" "https://repo1.maven.org/maven2/net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38.jar"
-          )
-          
-          if exist "dependencies\network.neoforged.gradle\userdev\userdev-7.1.38.pom" (
-            echo Successfully downloaded NeoGradle plugin POM
-          )
-
-      - name: Copy NeoGradle plugin to dependencies (Windows)
-        shell: cmd
-        run: |
-          echo === Copying NeoGradle plugin to dependencies ===
-          
-          set "PLUGIN_DIR=%USERPROFILE%\.gradle\caches\modules-2\files-2.1\net.neoforged.gradle\userdev\7.1.38"
-          
-          if exist "%PLUGIN_DIR%\userdev-7.1.38.jar" (
-            copy "%PLUGIN_DIR%\userdev-7.1.38.jar" dependencies\
-            echo Copied NeoGradle plugin to: dependencies\userdev-7.1.38.jar
-          ) else (
-            echo NeoGradle plugin not found in cache
-          )
-
-      - name: Copy Gradle wrapper (Windows)
-        shell: cmd
-        run: |
-          echo === Copying Gradle wrapper ===
-          if not exist dependencies\gradle\wrapper mkdir dependencies\gradle\wrapper
-          copy gradle\wrapper\gradle-wrapper.jar dependencies\gradle\wrapper\
-          copy gradle\wrapper\gradle-wrapper.properties dependencies\gradle\wrapper\
-          echo Copied Gradle wrapper files
-
-      - name: Upload Windows dependencies
+      - name: Upload Gradle module cache
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-dependencies-windows
-          path: |
-            dependencies/
+          name: gradle-module-cache
+          path: cache-export/
           retention-days: 30
+
+      - name: Commit dependencies and wrapper to repo
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dependencies/ gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: refresh pre-downloaded dependencies and gradle wrapper"
+            git pull --rebase origin main || git pull --rebase origin master
+            git push
+          else
+            echo "Nothing to commit"
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
