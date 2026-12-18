@@ -1,9 +1,8 @@
 name: Fetch NeoForge Dependencies
 
-# This workflow runs on GitHub's overseas runners, which can reach
-# maven.neoforged.net. It resolves the full dependency graph and exports the
-# Gradle module cache so it can be restored on a machine without access to
-# the NeoForge maven repository.
+# GitHub's runners can reach maven.neoforged.net, which is blocked from China.
+# This workflow resolves the full NeoGradle dependency graph there and exports it
+# so it can be restored into a local Gradle cache.
 
 on:
   workflow_dispatch:
@@ -31,81 +30,90 @@ jobs:
           distribution: 'microsoft'
           java-version: '21'
 
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      - name: Fetch NeoForge artifacts directly (bypassing Gradle resolution)
+      - name: Download NeoForge artifacts directly
         run: |
           set -u
-          mkdir -p deps
           BASE=https://maven.neoforged.net/releases
+          REPO="$GITHUB_WORKSPACE/local-maven-repo"
           COORDS="
           net/neoforged/gradle/userdev/7.1.38/userdev-7.1.38
           net/neoforged/gradle/common/7.1.38/common-7.1.38
           net/neoforged/gradle/neoform/7.1.38/neoform-7.1.38
           net/neoforged/gradle/dsl-userdev/7.1.38/dsl-userdev-7.1.38
           net/neoforged/groovydslimprover/2.0.0/groovydslimprover-2.0.0
-          net/neoforged/neoforge/21.1.265/neoforge-21.1.265
           "
           for coord in $COORDS; do
             base=$(basename "$coord")
+            dir="$REPO/$(dirname "$coord")"
+            mkdir -p "$dir"
             for ext in jar pom module; do
-              url="$BASE/$coord.$ext"
-              out="deps/$base.$ext"
-              code=$(curl -sSL --retry 3 --retry-delay 2 -w '%{http_code}' -o "$out" "$url" || echo 000)
+              out="$dir/$base.$ext"
+              code=$(curl -sSL --retry 3 --retry-delay 2 -w '%{http_code}' -o "$out" "$BASE/$coord.$ext" || echo 000)
               if [ "$code" = "200" ]; then
-                echo "OK   $url ($(stat -c%s "$out") bytes)"
+                echo "OK   $coord.$ext ($(stat -c%s "$out") bytes)"
               else
-                echo "MISS $url ($code)"
+                echo "MISS $coord.$ext ($code)"
                 rm -f "$out"
               fi
             done
           done
-
-      - name: Resolve full dependency graph with Gradle
-        run: |
-          ./gradlew --no-daemon --console=plain compileJava 2>&1 | tail -60 || true
-          echo "--- cache size ---"
-          du -sh ~/.gradle/caches/modules-2 || true
-          find ~/.gradle/caches/modules-2/files-2.1 -type f | wc -l
-
-      - name: Export NeoForge modules in maven layout
-        run: |
-          mkdir -p exported
-          cd ~/.gradle/caches/modules-2/files-2.1
-          for d in net.neoforged.net.neoforged.gradle net.neoforged.gradle net.neoforged net.neoforged.gradle.userdev; do
-            [ -d "$d" ] || continue
-            find "$d" -type f | while read -r f; do
-              mkdir -p "$GITHUB_WORKSPACE/exported/$(dirname "$f")"
-              cp "$f" "$GITHUB_WORKSPACE/exported/$f"
-            done
+          # NeoForge itself: the main artifact carries the "universal" classifier
+          NF="$REPO/net/neoforged/neoforge/21.1.265"
+          mkdir -p "$NF"
+          for ext in pom module; do
+            curl -sSL --retry 3 -o "$NF/neoforge-21.1.265.$ext" \
+              "$BASE/net/neoforged/neoforge/21.1.265/neoforge-21.1.265.$ext" || true
           done
-          cd $GITHUB_WORKSPACE
-          find exported -type f | head -50
-          echo "exported files: $(find exported -type f | wc -l)"
+          curl -sSL --retry 3 -o "$NF/neoforge-21.1.265-universal.jar" \
+            "$BASE/net/neoforged/neoforge/21.1.265/neoforge-21.1.265-universal.jar" || true
+          ls -la "$NF"
 
-      - name: Export full module cache
+      - name: Resolve transitive dependency tree with Maven
         run: |
-          mkdir -p cache-export/modules-2
-          cp -r ~/.gradle/caches/modules-2/files-2.1 cache-export/modules-2/ 2>/dev/null || true
-          for d in ~/.gradle/caches/modules-2/metadata-*; do
-            [ -d "$d" ] && cp -r "$d" cache-export/modules-2/ || true
-          done
-          cp -r ~/.gradle/caches/modules-2/file-* cache-export/modules-2/ 2>/dev/null || true
-          cp -r ~/.gradle/caches/modules-2/resources-* cache-export/modules-2/ 2>/dev/null || true
-          du -sh cache-export
-          find cache-export -type f | wc -l
+          cat > pom.xml <<'EOF'
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>local</groupId>
+            <artifactId>fetch</artifactId>
+            <version>1</version>
+            <packaging>jar</packaging>
+            <repositories>
+              <repository><id>neoforged</id><url>https://maven.neoforged.net/releases</url></repository>
+              <repository><id>central</id><url>https://repo1.maven.org/maven2</url></repository>
+            </repositories>
+            <dependencies>
+              <dependency>
+                <groupId>net.neoforged.gradle</groupId>
+                <artifactId>userdev</artifactId>
+                <version>7.1.38</version>
+              </dependency>
+            </dependencies>
+          </project>
+          EOF
+          mvn -B -q dependency:go-offline 2>&1 | tail -30 || true
+          echo "--- m2 repository ---"
+          du -sh ~/.m2/repository || true
+          find ~/.m2/repository -name "*.jar" | wc -l
 
-      - name: Upload NeoForge modules (maven layout)
+      - name: Package artifacts
+        run: |
+          mkdir -p export/m2
+          cp -r ~/.m2/repository/. export/m2/ 2>/dev/null || true
+          du -sh export/m2
+          find export/m2 -type f | wc -l
+          echo "--- local-maven-repo ---"
+          find local-maven-repo -type f | head -40
+
+      - name: Upload local Maven repository
         uses: actions/upload-artifact@v4
         with:
-          name: neoforge-modules
-          path: exported/
+          name: neoforge-local-repo
+          path: local-maven-repo/
           retention-days: 30
 
-      - name: Upload full Gradle module cache
+      - name: Upload resolved Maven repository
         uses: actions/upload-artifact@v4
         with:
-          name: gradle-module-cache
-          path: cache-export/
+          name: neoforge-m2-repo
+          path: export/m2/
           retention-days: 30
