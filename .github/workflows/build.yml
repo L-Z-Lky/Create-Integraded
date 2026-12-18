@@ -183,17 +183,9 @@ jobs:
           retention-days: 30
 
       - name: Commit dependencies and wrapper to repo
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        if: ${{ false }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dependencies/ gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
-          if ! git diff --staged --quiet; then
-            git commit -m "chore: refresh pre-downloaded dependencies and gradle wrapper"
-            git pull --rebase origin main || git pull --rebase origin master
-            git push
-          else
-            echo "Nothing to commit"
-          fi
+          echo "disabled: the dependency tree is large and auto-committing it"
+          echo "caused an endless push -> trigger -> push loop."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
