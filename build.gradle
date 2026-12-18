@@ -27,24 +27,31 @@ minecraft {
 }
 
 repositories {
+    // 本地 Maven 仓库（离线预置的 jar + pom）
+    maven { url = uri("${rootDir}/local-maven-repo") }
+
+    // 优先使用腾讯云镜像加速 MavenCentral
+    maven { url 'https://mirrors.tencent.com/maven/' }
+    
+    // 官方仓库
+    mavenCentral()
     maven { url 'https://maven.neoforged.net/releases' }
     maven { url 'https://maven.createmod.net' }
     maven { url 'https://maven.ithundxr.dev/snapshots' } // Registrate
-    mavenCentral()
 }
 
 dependencies {
     // NeoForge
     implementation "net.neoforged:neoforge:${neo_version}"
 
-    // Create 本体（官方推荐写法，slim + transitive = false）
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    // Create 本体
+    implementation "com.simibubi.create:create-${minecraft_version}:${create_version}"
 
     // Create 的配套库
-    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
-    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+    implementation "net.createmod.ponder:ponder-neoforge:${ponder_version}"
+    compileOnly "dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}"
+    runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
+    implementation "com.tterrag.registrate:Registrate:${registrate_version}"
 }
 
 jar {

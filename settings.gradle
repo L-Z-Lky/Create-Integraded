@@ -1,16 +1,16 @@
 pluginManagement {
     repositories {
-        // 首先使用 Gradle Plugin Portal 获取 JetBrains 插件
-        gradlePluginPortal()
-        
-        // 然后使用 NeoForge 官方仓库
-        maven { url 'https://maven.neoforged.net/releases' }
-        
-        // 备选镜像
+        // 本地 Maven 仓库（离线预置的 jar + pom）
+        maven { url = uri("${settingsDir}/local-maven-repo") }
+
+        // 腾讯云镜像加速 MavenCentral
         maven { url 'https://mirrors.tencent.com/maven/' }
-        maven { url 'https://maven.aliyun.com/repository/central/' }
-        maven { url 'https://mirrors.huaweicloud.com/repository/maven/' }
-        maven { url 'https://mirrors.ustc.edu.cn/maven/' }
+
+        // 官方 Gradle Plugin Portal
+        gradlePluginPortal()
+
+        // NeoForge 官方仓库
+        maven { url 'https://maven.neoforged.net/releases' }
     }
     resolutionStrategy {
         eachPlugin {
